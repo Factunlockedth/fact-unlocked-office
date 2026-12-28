@@ -622,7 +622,7 @@ const officeArt=new Image();
 let officeArtReady=false;
 officeArt.onload=()=>{officeArtReady=true;draw()};
 officeArt.onerror=()=>console.warn('FACT UNLOCKED office reference image could not be loaded');
-officeArt.src='./assets/fact-unlocked-office-3d.webp?v=20261228e';
+officeArt.src='./assets/fact-unlocked-office-3d.webp?v=20261228f';
 const officeHotspots=[
  {id:'strategy',label:'STRATEGY',x:292,y:245,r:70},
  {id:'research',label:'RESEARCH',x:470,y:118,r:72},
@@ -1501,39 +1501,6 @@ function officeHotspotAt(x,y){
   return dx*dx+dy*dy<=1;
  });
 }
-function drawOfficeBrand(){
- // Replace the old wall wordmark with FACT UNLOCKED, aligned to the wall plane.
- ctx.save();
- ctx.globalAlpha=1;
- ctx.fillStyle='#27292b';
- ctx.beginPath();
- ctx.moveTo(322,284.5);
- ctx.lineTo(344,223.5);
- ctx.lineTo(454,181.5);
- ctx.lineTo(470,240.5);
- ctx.lineTo(358,292.5);
- ctx.closePath();
- ctx.fill();
- ctx.translate(415,245);
- ctx.rotate(-25*Math.PI/180);
- // compact two-colour brand mark
- ctx.fillStyle='#2d9ed9';
- ctx.beginPath();
- ctx.moveTo(-78,5);ctx.lineTo(-68,-23);ctx.lineTo(-59,-23);ctx.lineTo(-69,5);
- ctx.closePath();ctx.fill();
- ctx.fillStyle='#68c471';
- ctx.beginPath();
- ctx.moveTo(-69,13);ctx.lineTo(-58,-15);ctx.lineTo(-49,-15);ctx.lineTo(-60,13);
- ctx.closePath();ctx.fill();
- ctx.textBaseline='alphabetic';
- ctx.font='700 30px Arial, sans-serif';
- ctx.fillStyle='#f5f7f7';
- ctx.fillText('FACT',-46,-31);
- ctx.font='700 11px Arial, sans-serif';
- ctx.fillStyle='#e1bc69';
- ctx.fillText('UNLOCKED',-44,5);
- ctx.restore();
-}
 function draw(t=performance.now()){
  const v=officeView();
  ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -1549,7 +1516,6 @@ function draw(t=performance.now()){
  ctx.save();
  ctx.translate(v.ox,v.oy);ctx.scale(v.view,v.view);ctx.translate(camX,camY);
  ctx.drawImage(officeArt,0,0,OFFICE_ART_WIDTH,OFFICE_ART_HEIGHT);
- drawOfficeBrand();
  officeHotspots.forEach(item=>drawDepartmentTag(item,item.id===hoveredStaffId));
  ctx.restore();
 }
