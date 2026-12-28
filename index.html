@@ -613,7 +613,7 @@ canvas#game{image-rendering:auto!important}
  <div id="toast"></div>
  <div id="hudbg"><div id="hudbox"><div id="hudhead"><strong id="hudtitle">FACT UNLOCKED</strong><button id="hudclose">ปิด ✕</button></div><div id="hudcontent"></div></div></div>
  <div id="panelbg"><div id="panel"><button id="close">ปิด ✕</button><h2 id="ptitle">พนักงาน</h2><p id="pdesc"></p><div id="pitems"></div><button id="paction" style="width:100%;margin-top:12px;background:linear-gradient(90deg,#e9c66c,#b28339);color:#172238;border:0;border-radius:8px;padding:11px;font-weight:800">เริ่มสนทนา</button></div></div>
-</div><div id="chatbg"><div id="chatbox"><div id="chathead"><div><strong id="chatname">AI Department</strong><div class="chatmeta">เชื่อมต่อ FACT UNLOCKED AI Backend</div></div><button id="chatclose">ปิด ✕</button></div><div id="chatlog"></div><div id="chatstate" role="status"></div><div id="chatform"><input id="chatinput" type="text" placeholder="พิมพ์คำสั่งถึงแผนกนี้..." autocomplete="off"><button id="chatsend" type="button">ส่ง</button></div></div></div>
+</div><div id="chatbg"><div id="chatbox"><div id="chathead"><div><strong id="chatname">AI Department</strong><div class="chatmeta">บันทึกประวัติอัตโนมัติในเบราว์เซอร์นี้ · เชื่อมต่อ FACT UNLOCKED AI Backend</div></div><button id="chatclose">ปิด ✕</button></div><div id="chatlog"></div><div id="chatstate" role="status"></div><div id="chatform"><input id="chatinput" type="text" placeholder="พิมพ์คำสั่งถึงแผนกนี้..." autocomplete="off"><button id="chatsend" type="button">ส่ง</button></div></div></div>
 <div id="bridgebg" aria-label="Meta AI Production Bridge">
  <div id="bridgebox">
   <div id="bridgehead">
@@ -1599,7 +1599,28 @@ function animate(t){
  requestAnimationFrame(animate);
 }
 function openPanel(s){selected=s;document.getElementById('ptitle').textContent=s.name;document.getElementById('pdesc').textContent=s.role+' — '+s.desc;let items=document.getElementById('pitems');items.innerHTML='';['ตรวจสถานะงาน','ดูภารกิจประจำแผนก','ส่งข้อความถึง '+s.name].forEach((v,i)=>{let d=document.createElement('div');d.className='item';d.innerHTML='<span>'+v+'</span><span class="tag">'+(i===0?'พร้อมใช้งาน':'พร้อมใช้งาน')+'</span>';items.appendChild(d)});document.getElementById('paction').textContent='เริ่มสนทนา';document.getElementById('paction').onclick=()=>openChat(s);document.getElementById('panelbg').style.display='flex'}
-function openChat(s){selected=s;document.getElementById('panelbg').style.display='none';document.getElementById('chatname').textContent=s.name;const log=document.getElementById('chatlog');log.innerHTML='';addBubble('ai','สวัสดีครับ ผมคือ '+s.name+' ('+s.role+')\nเชื่อมต่อ AI Backend แล้ว พิมพ์คำสั่งเพื่อเริ่มสนทนาได้เลยครับ');document.getElementById('chatstate').textContent='';document.getElementById('chatbg').style.display='flex';document.getElementById('chatinput').focus()}
+function openChat(s){
+ selected=s;
+ document.getElementById('panelbg').style.display='none';
+ document.getElementById('chatname').textContent=s.name;
+ const log=document.getElementById('chatlog');
+ log.innerHTML='';
+ const transcript=readChatTranscript(s.id);
+ historyByDept[s.id]=transcript
+   .filter(function(item){return (item.role==='user'||item.role==='assistant')&&!String(item.content||'').startsWith('ส่งข้อความไม่สำเร็จ:')})
+   .slice(-8)
+   .map(function(item){return {role:item.role,content:item.content}});
+ if(transcript.length){
+   transcript.forEach(function(item){appendChatBubble(item.role==='user'?'user':'ai',item.content)});
+   document.getElementById('chatstate').textContent='โหลดประวัติเดิมแล้ว · '+transcript.length+' ข้อความ';
+ }else{
+   historyByDept[s.id]=[];
+   addBubble('ai','สวัสดีครับ ผมคือ '+s.name+' ('+s.role+')\nเชื่อมต่อ AI Backend แล้ว พิมพ์คำสั่งเพื่อเริ่มสนทนาได้เลยครับ');
+   document.getElementById('chatstate').textContent='ประวัติแชตจะบันทึกอัตโนมัติในเบราว์เซอร์นี้';
+ }
+ document.getElementById('chatbg').style.display='flex';
+ document.getElementById('chatinput').focus();
+}
 const OFFICE_ACTIVITY_KEY='factUnlockedOfficeActivityV1';
 const OFFICE_DEPARTMENTS=[
   {id:'strategy',name:'Strategy AI',role:'วางแผนหัวข้อและทิศทางช่อง'},
@@ -1720,7 +1741,43 @@ function openStatusDashboard(){
   document.getElementById('hudbox').classList.add('status-dashboard');
   bindStatusDashboardActions(document.getElementById('hudcontent'));
 }
-function addBubble(who,msg){const log=document.getElementById('chatlog');const b=document.createElement('div');b.className='bubble '+who;b.textContent=msg;log.appendChild(b);log.scrollTop=log.scrollHeight}
+const CHAT_TRANSCRIPTS_KEY='factUnlockedChatTranscriptsV1';
+function readAllChatTranscripts(){
+  try{
+    const data=JSON.parse(localStorage.getItem(CHAT_TRANSCRIPTS_KEY)||'{}');
+    return data&&typeof data==='object'?data:{};
+  }catch(e){console.warn('Chat transcript read failed',e);return {}}
+}
+function readChatTranscript(departmentId){
+  const all=readAllChatTranscripts();
+  return Array.isArray(all[departmentId])?all[departmentId]:[];
+}
+function saveChatTranscript(departmentId,role,content){
+  if(!departmentId)return;
+  try{
+    const all=readAllChatTranscripts();
+    const transcript=Array.isArray(all[departmentId])?all[departmentId]:[];
+    transcript.push({role:role==='user'?'user':'assistant',content:String(content),timestamp:Date.now()});
+    all[departmentId]=transcript.slice(-60);
+    localStorage.setItem(CHAT_TRANSCRIPTS_KEY,JSON.stringify(all));
+  }catch(e){
+    console.warn('Chat transcript save failed',e);
+    const state=document.getElementById('chatstate');
+    if(state)state.textContent='บันทึกประวัติไม่สำเร็จ · ตรวจสอบพื้นที่จัดเก็บเบราว์เซอร์';
+  }
+}
+function appendChatBubble(who,msg){
+  const log=document.getElementById('chatlog');
+  const b=document.createElement('div');
+  b.className='bubble '+who;
+  b.textContent=msg;
+  log.appendChild(b);
+  log.scrollTop=log.scrollHeight;
+}
+function addBubble(who,msg){
+  appendChatBubble(who,msg);
+  if(selected)saveChatTranscript(selected.id,who,msg);
+}
 const historyByDept={};
 let chatSending=false;
 async function sendChatMessage(){
