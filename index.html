@@ -587,7 +587,7 @@ const officeArt=new Image();
 let officeArtReady=false;
 officeArt.onload=()=>{officeArtReady=true;draw()};
 officeArt.onerror=()=>console.warn('FACT UNLOCKED office reference image could not be loaded');
-officeArt.src='./assets/fact-unlocked-office-3d.webp?v=20261228b';
+officeArt.src='./assets/fact-unlocked-office-3d.webp?v=20261228c';
 const officeHotspots=[
  {id:'strategy',label:'STRATEGY',x:292,y:245,r:70},
  {id:'research',label:'RESEARCH',x:470,y:118,r:72},
@@ -1402,9 +1402,10 @@ function moveCEO(tx,ty){
  ceoState.wait=0;
 }
 function officeView(){
- const fit=Math.min((stage.clientWidth-18)/OFFICE_ART_WIDTH,(stage.clientHeight-22)/OFFICE_ART_HEIGHT);
+ // Never upscale the office artwork beyond its native 1100 x 613 resolution.
  const mobile=stage.clientWidth<=760;
- const view=fit*scale*(mobile?1.02:1);
+ const fit=Math.min(1,(stage.clientWidth-18)/OFFICE_ART_WIDTH,(stage.clientHeight-22)/OFFICE_ART_HEIGHT);
+ const view=fit*scale;
  const ox=(stage.clientWidth-OFFICE_ART_WIDTH*view)/2;
  const oy=(stage.clientHeight-OFFICE_ART_HEIGHT*view)/2;
  return {fit,view,ox,oy};
