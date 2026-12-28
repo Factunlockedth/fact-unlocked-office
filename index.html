@@ -1792,12 +1792,12 @@ function workflowPhaseLabel(phase){
  })[phase]||'รอเริ่มงาน';
 }
 function workflowPrompt(dept,job){
- const strategy=String(job.outputs.strategy||'').slice(0,2600);
- const research=String(job.outputs.research||'').slice(0,3600);
- const fact=String(job.outputs.fact||'').slice(0,2600);
- const editorial=String(job.outputs.editorial||'').slice(0,4000);
- const creative=String(job.outputs.creative||'').slice(0,4500);
- const sources=String(job.sources||'').slice(0,4500);
+ const strategy=String(job.outputs.strategy||'').slice(0,1800);
+ const research=String(job.outputs.research||'').slice(0,2400);
+ const fact=String(job.outputs.fact||'').slice(0,1600);
+ const editorial=String(job.outputs.editorial||'').slice(0,3000);
+ const creative=String(job.outputs.creative||'').slice(0,4000);
+ const sources=String(job.sources||'').slice(0,3000);
  const base='PROJECT: FACT UNLOCKED\nTOPIC / TASK: '+job.topic+'\nOWNER INSTRUCTIONS: '+(job.instruction||'ทำเป็นคลิปสั้น FACT UNLOCKED แนวสารคดี 9:16')+'\nOWNER-SUPPLIED SOURCES / EVIDENCE:\n'+(sources||'[ยังไม่ได้แนบหลักฐาน]')+'\n';
  if(dept==='strategy')return base+
  'ROLE: Strategy AI. ทำ Strategic Brief สำหรับงานนี้ ระบุกลุ่มผู้ชม คำสัญญาของเรื่อง มุมเล่าที่มีหลักฐานรองรับ ขอบเขต และรูปแบบส่งมอบ 1 ชุดสำหรับการผลิตล่วงหน้า ห้ามเพิ่มข้อเท็จจริงที่ไม่มีในข้อมูลตั้งต้น\nDELIVERABLE: STRATEGIC BRIEF, audience, narrative angle, clip format, key questions, production dependencies, risk notes.';
@@ -1815,7 +1815,7 @@ function workflowPrompt(dept,job){
  if(dept==='production')return base+
  'ROLE: Production AI. จัดทำ QC REVIEW โดยใช้โน้ตการตรวจจริงที่เจ้าของส่งมาเท่านั้น คุณไม่สามารถเปิดดูไฟล์วิดีโอ Meta AI เองได้ ห้ามอ้างว่าตรวจไฟล์แล้วถ้าไม่ได้แนบ\nCREATIVE PROMPTS:\n'+creative+'\nOWNER VIDEO QC NOTES:\n'+String(job.qcNotes||'[เจ้าของยังไม่ได้กรอกผลตรวจ]')+'\nDELIVERABLE: scene checklist, visual continuity, subtitles/audio checks, export settings, missing fixes. Mark unknown items as NOT VERIFIED. End with FINAL PRODUCTION STATUS: READY FOR OWNER REVIEW or NEEDS REVISION. Do not claim upload/render.';
  if(dept==='distribution')return base+
- 'ROLE: Distribution AI. จัดทำชุดเผยแพร่แบบ DRAFT จาก Editorial และ Creative พร้อม Production notes ห้ามอ้างว่าโพสต์หรือตั้งเวลาแล้ว\nEDITORIAL:\n'+editorial+'\nCREATIVE:\n'+creative+'\nPRODUCTION QC:\n'+String(job.outputs.production||'').slice(0,3500)+'\nDELIVERABLE: TikTok, YouTube Shorts, Facebook Reels, Instagram Reels title/caption/description/hashtags/CTA/cover direction/pinned comment and posting checklist. Clearly label DRAFT — WAITING FOR OWNER FINAL APPROVAL.';
+ 'ROLE: Distribution AI. จัดทำชุดเผยแพร่แบบ DRAFT จาก Editorial และ Creative พร้อม Production notes ห้ามอ้างว่าโพสต์หรือตั้งเวลาแล้ว\nEDITORIAL:\n'+String(job.outputs.editorial||'').slice(0,2500)+'\nCREATIVE:\n'+String(job.outputs.creative||'').slice(0,2500)+'\nPRODUCTION QC:\n'+String(job.outputs.production||'').slice(0,2500)+'\nDELIVERABLE: TikTok, YouTube Shorts, Facebook Reels, Instagram Reels title/caption/description/hashtags/CTA/cover direction/pinned comment and posting checklist. Clearly label DRAFT — WAITING FOR OWNER FINAL APPROVAL.';
  return base;
 }
 function workflowRenderPanel(){
