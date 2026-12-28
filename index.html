@@ -675,13 +675,6 @@ canvas#game{image-rendering:auto!important}
  #hudbox.status-dashboard.size-2{width:calc(100% - 16px)!important;max-height:78dvh!important}
  #hudbox.status-dashboard.size-0 .status-dept-grid{grid-template-columns:1fr!important}
 }
-</style><style id="fu-click-layer-repair">
-#topbar{position:relative!important;z-index:1000!important;pointer-events:auto!important}
-#topbar nav,#mainnav,.navtab,#topbar button{position:relative;z-index:1001;pointer-events:auto!important;cursor:pointer}
-#stage{position:relative;z-index:1}
-#stage:before{pointer-events:none!important}
-#bottom-toolbar{z-index:50!important;pointer-events:auto!important}
-#bottom-toolbar button{position:relative;z-index:51;pointer-events:auto!important;cursor:pointer;touch-action:manipulation}
 </style></head><body><div id="app">
 <header id="topbar">
  <div class="identity">
@@ -2762,16 +2755,14 @@ const viewContent={
  reports:['สถานะการทำงาน',renderStatusDashboard()],
  settings:['การใช้งานสำนักงาน','<p>แตะป้ายชื่อหรือพื้นที่ของแต่ละแผนกเพื่อเปิดแชต · ลากภาพเพื่อเลื่อนมุมมอง · ใช้ปุ่ม + / − เพื่อซูม และ ⌖ เพื่อจัดภาพใหม่</p><p class="hud-muted">บน iPhone สามารถลากฉากเพื่อเลื่อนมุมกล้องได้</p>']
 };
-document.querySelectorAll('#mainnav [data-view]').forEach(btn=>{
- btn.onclick=function(){
-  document.querySelectorAll('#mainnav [data-view]').forEach(x=>x.classList.toggle('active',x===btn));
-  const view=btn.dataset.view;
-  if(view==='home'){closeHud();camX=camY=0;setOfficeZoom(DEFAULT_OFFICE_SCALE);return}
-  if(view==='reports'){openStatusDashboard();return}
-  const c=viewContent[view];if(c)openHud(c[0],c[1]);
-  if(view==='projects'){const b=document.getElementById('open-bridge');if(b)b.onclick=()=>{closeHud();document.getElementById('bridgebg').style.display='flex'}}
- };
-});
+document.querySelectorAll('#mainnav [data-view]').forEach(btn=>btn.addEventListener('click',()=>{
+ document.querySelectorAll('#mainnav [data-view]').forEach(x=>x.classList.toggle('active',x===btn));
+ const view=btn.dataset.view;
+ if(view==='home'){closeHud();camX=camY=0;setOfficeZoom(DEFAULT_OFFICE_SCALE);return}
+ if(view==='reports'){openStatusDashboard();return}
+ const c=viewContent[view];if(c)openHud(c[0],c[1]);
+ if(view==='projects'){const b=document.getElementById('open-bridge');if(b)b.onclick=()=>{closeHud();document.getElementById('bridgebg').style.display='flex'}}
+}));
 const railContent={
  missions:['ลำดับการผลิต','<p>ขั้นตอนมาตรฐานของ FACT UNLOCKED</p><ol><li>Strategy — เลือกหัวข้อและกลุ่มผู้ชม</li><li>Research — รวบรวมแหล่งข้อมูล</li><li>Fact Check — ประเมินข้อเท็จจริง</li><li>Editorial — เขียนบท</li><li>Creative / Production — เตรียมภาพและวิดีโอ</li><li>Distribution — จัดทำชุดเผยแพร่</li></ol>'],
  projects:viewContent.projects,
@@ -2782,13 +2773,11 @@ const railContent={
  roadmap:['Roadmap','<p>ลำดับการพัฒนาสำนักงาน: ระบบทีม AI, การมอบหมายงาน, การติดตามชิ้นงาน และการเชื่อมข้อมูลวิเคราะห์</p><p class="hud-muted">เป็นแผนพัฒนา ไม่ใช่ฟังก์ชันที่เปิดใช้งานครบแล้ว</p>'],
  tools:['เครื่องมือสร้างคอนเทนต์','<p>เปิด Meta AI Production Bridge เพื่อแยก Prompt รายฉากและติดตามสถานะการผลิต</p><button class="hud-action" id="open-bridge"><b>META AI BRIDGE</b><br>เปิดเครื่องมือ</button>']
 };
-document.querySelectorAll('#left-rail [data-rail]').forEach(btn=>{
- btn.onclick=function(){
-  if(btn.dataset.rail==='analytics'){openStatusDashboard();return}
-  const c=railContent[btn.dataset.rail];if(!c)return;openHud(c[0],c[1]);
-  const b=document.getElementById('open-bridge');if(b)b.onclick=()=>{closeHud();document.getElementById('bridgebg').style.display='flex'};
- };
-});
+document.querySelectorAll('#left-rail [data-rail]').forEach(btn=>btn.addEventListener('click',()=>{
+ if(btn.dataset.rail==='analytics'){openStatusDashboard();return}
+ const c=railContent[btn.dataset.rail];if(!c)return;openHud(c[0],c[1]);
+ const b=document.getElementById('open-bridge');if(b)b.onclick=()=>{closeHud();document.getElementById('bridgebg').style.display='flex'};
+}));
 document.getElementById('overview').onclick=()=>{
  document.getElementById('overview').classList.add('selected');document.getElementById('explore').classList.remove('selected');
  closeHud();camX=camY=0;setOfficeZoom(DEFAULT_OFFICE_SCALE);toast('มุมมองสำนักงานใหญ่');
