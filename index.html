@@ -651,9 +651,14 @@ canvas#game{image-rendering:auto!important}
 #hud-size-controls button:disabled{opacity:.35;cursor:not-allowed}
 #hud-size-label{min-width:28px;text-align:center;color:#d9c89f;font-size:9px}
 #hud-size-controls button:active{transform:scale(.94);background:#365472}
-#hudbox.status-dashboard.size-0{width:min(500px,88vw)!important;max-height:64dvh!important}
-#hudbox.status-dashboard.size-1{width:min(620px,92vw)!important;max-height:78dvh!important}
-#hudbox.status-dashboard.size-2{width:min(760px,96vw)!important;max-height:90dvh!important}
+#hudbox.status-dashboard.size-0{width:min(340px,78vw)!important;max-height:48dvh!important}
+#hudbox.status-dashboard.size-1{width:min(420px,86vw)!important;max-height:60dvh!important}
+#hudbox.status-dashboard.size-2{width:min(620px,94vw)!important;max-height:78dvh!important}
+#hudbox.status-dashboard.size-0 .status-dept-grid{grid-template-columns:1fr!important}
+#hudbox.status-dashboard.size-0 .status-summary{gap:4px!important}
+#hudbox.status-dashboard.size-0 .status-kpi{padding:5px!important}
+#hudbox.status-dashboard.size-0 .status-kpi b{font-size:16px!important}
+#hudbox.status-dashboard.size-1 .status-dept-card{padding:7px!important}
 #hudbox.status-dashboard.size-0 #hudcontent{padding:6px 8px!important}
 #hudbox.status-dashboard.size-0 .status-dept-card{padding:5px 6px!important}
 #hudbox.status-dashboard.size-0 .status-task{font-size:8px!important;line-height:1.25!important}
@@ -664,9 +669,9 @@ canvas#game{image-rendering:auto!important}
 #hudbox.status-dashboard.size-0 .workflow-field textarea{min-height:48px!important}
 @media(max-width:620px){
  #hud-size-controls button{width:28px;height:27px;font-size:16px}
- #hudbox.status-dashboard.size-0{width:calc(100% - 24px)!important;max-height:66dvh!important}
- #hudbox.status-dashboard.size-1{width:calc(100% - 16px)!important;max-height:80dvh!important}
- #hudbox.status-dashboard.size-2{width:calc(100% - 8px)!important;max-height:92dvh!important}
+ #hudbox.status-dashboard.size-0{width:calc(100% - 64px)!important;max-height:48dvh!important}
+ #hudbox.status-dashboard.size-1{width:calc(100% - 36px)!important;max-height:60dvh!important}
+ #hudbox.status-dashboard.size-2{width:calc(100% - 16px)!important;max-height:78dvh!important}
  #hudbox.status-dashboard.size-0 .status-dept-grid{grid-template-columns:1fr!important}
 }
 </style></head><body><div id="app">
@@ -2136,11 +2141,20 @@ function workflowBindActions(container){
  bind('[data-workflow-new]',workflowNew);
  bind('[data-workflow-open-meta]',function(){window.open('https://www.meta.ai/','_blank','noopener')});
 }
-const STATUS_SIZE_KEY='factUnlockedStatusDashboardSizeV1';
+const STATUS_SIZE_KEY='factUnlockedStatusDashboardSizeV2';
+const LEGACY_STATUS_SIZE_KEY='factUnlockedStatusDashboardSizeV1';
 function getStatusDashboardSize(){
- const raw=localStorage.getItem(STATUS_SIZE_KEY);
- const value=raw===null?0:Number(raw);
- return Number.isInteger(value)?Math.max(0,Math.min(2,value)):0;
+ let raw=null;
+ try{raw=localStorage.getItem(STATUS_SIZE_KEY)}catch(e){return 1}
+ if(raw===null){
+  let legacy=0;
+  try{const old=localStorage.getItem(LEGACY_STATUS_SIZE_KEY);legacy=old===null?0:Number(old)}catch(e){}
+  const initial=legacy===1||legacy===2?2:1;
+  try{localStorage.setItem(STATUS_SIZE_KEY,String(initial))}catch(e){}
+  return initial;
+ }
+ const value=Number(raw);
+ return Number.isInteger(value)?Math.max(0,Math.min(2,value)):1;
 }
 function applyStatusDashboardSize(){
  const box=document.getElementById('hudbox');
@@ -2149,7 +2163,7 @@ function applyStatusDashboardSize(){
  box.classList.remove('size-0','size-1','size-2');
  box.classList.add('size-'+size);
  const label=document.getElementById('hud-size-label');
- if(label)label.textContent=['เล็ก','กลาง','ใหญ่'][size];
+ if(label)label.textContent=['เล็กมาก','เล็ก','กลาง'][size];
  const down=document.getElementById('hud-size-down');
  const up=document.getElementById('hud-size-up');
  if(down)down.disabled=size===0;
