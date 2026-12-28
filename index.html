@@ -644,6 +644,31 @@ canvas#game{image-rendering:auto!important}
  .workflow-timeline{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  .status-summary{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
+</style><style id="clickable-status-resizer">
+#hudhead{gap:8px!important}
+#hud-size-controls{display:flex;align-items:center;gap:5px;margin-left:auto;margin-right:3px}
+#hud-size-controls button{width:30px;height:28px;border:1px solid #71839b;border-radius:7px;background:#203854;color:#fff1cb;font-size:17px;line-height:1;cursor:pointer;touch-action:manipulation}
+#hud-size-controls button:disabled{opacity:.35;cursor:not-allowed}
+#hud-size-label{min-width:28px;text-align:center;color:#d9c89f;font-size:9px}
+#hud-size-controls button:active{transform:scale(.94);background:#365472}
+#hudbox.status-dashboard.size-0{width:min(500px,88vw)!important;max-height:64dvh!important}
+#hudbox.status-dashboard.size-1{width:min(620px,92vw)!important;max-height:78dvh!important}
+#hudbox.status-dashboard.size-2{width:min(760px,96vw)!important;max-height:90dvh!important}
+#hudbox.status-dashboard.size-0 #hudcontent{padding:6px 8px!important}
+#hudbox.status-dashboard.size-0 .status-dept-card{padding:5px 6px!important}
+#hudbox.status-dashboard.size-0 .status-task{font-size:8px!important;line-height:1.25!important}
+#hudbox.status-dashboard.size-0 .status-meta{font-size:7px!important;line-height:1.25!important}
+#hudbox.status-dashboard.size-0 .workflow-card{padding:6px!important;margin:4px 0!important}
+#hudbox.status-dashboard.size-0 .workflow-intro,
+#hudbox.status-dashboard.size-0 .workflow-note{font-size:8px!important;line-height:1.3!important}
+#hudbox.status-dashboard.size-0 .workflow-field textarea{min-height:48px!important}
+@media(max-width:620px){
+ #hud-size-controls button{width:28px;height:27px;font-size:16px}
+ #hudbox.status-dashboard.size-0{width:calc(100% - 24px)!important;max-height:66dvh!important}
+ #hudbox.status-dashboard.size-1{width:calc(100% - 16px)!important;max-height:80dvh!important}
+ #hudbox.status-dashboard.size-2{width:calc(100% - 8px)!important;max-height:92dvh!important}
+ #hudbox.status-dashboard.size-0 .status-dept-grid{grid-template-columns:1fr!important}
+}
 </style></head><body><div id="app">
 <header id="topbar">
  <div class="identity">
@@ -705,7 +730,7 @@ canvas#game{image-rendering:auto!important}
  </div>
  <div id="hint">แตะป้ายชื่อทั้ง 8 แผนกบนสำนักงาน เพื่อเปิดห้องทำงานและสนทนากับ AI</div>
  <div id="toast"></div>
- <div id="hudbg"><div id="hudbox"><div id="hudhead"><strong id="hudtitle">FACT UNLOCKED</strong><button id="hudclose">ปิด ✕</button></div><div id="hudcontent"></div></div></div>
+ <div id="hudbg"><div id="hudbox"><div id="hudhead"><strong id="hudtitle">FACT UNLOCKED</strong><div id="hud-size-controls" aria-label="ปรับขนาดหน้าต่างสถานะ" style="display:none"><button id="hud-size-down" type="button" aria-label="ลดขนาด">−</button><span id="hud-size-label">เล็ก</span><button id="hud-size-up" type="button" aria-label="เพิ่มขนาด">＋</button></div><button id="hudclose">ปิด ✕</button></div><div id="hudcontent"></div></div></div>
  <div id="panelbg"><div id="panel"><button id="close">ปิด ✕</button><h2 id="ptitle">พนักงาน</h2><p id="pdesc"></p><div id="pitems"></div><button id="paction" style="width:100%;margin-top:12px;background:linear-gradient(90deg,#e9c66c,#b28339);color:#172238;border:0;border-radius:8px;padding:11px;font-weight:800">เริ่มสนทนา</button></div></div>
 </div><div id="chatbg"><div id="chatbox"><div id="chathead"><div><strong id="chatname">AI Department</strong><div class="chatmeta">บันทึกประวัติอัตโนมัติในเบราว์เซอร์นี้ · เชื่อมต่อ FACT UNLOCKED AI Backend</div></div><button id="chatclose">ปิด ✕</button></div><div id="chatlog"></div><div id="chatstate" role="status"></div><div id="chatform"><input id="chatinput" type="text" placeholder="พิมพ์คำสั่งถึงแผนกนี้..." autocomplete="off"><button id="chatsend" type="button">ส่ง</button></div></div></div>
 <div id="bridgebg" aria-label="Meta AI Production Bridge">
@@ -2111,6 +2136,35 @@ function workflowBindActions(container){
  bind('[data-workflow-new]',workflowNew);
  bind('[data-workflow-open-meta]',function(){window.open('https://www.meta.ai/','_blank','noopener')});
 }
+const STATUS_SIZE_KEY='factUnlockedStatusDashboardSizeV1';
+function getStatusDashboardSize(){
+ const raw=localStorage.getItem(STATUS_SIZE_KEY);
+ const value=raw===null?0:Number(raw);
+ return Number.isInteger(value)?Math.max(0,Math.min(2,value)):0;
+}
+function applyStatusDashboardSize(){
+ const box=document.getElementById('hudbox');
+ if(!box)return;
+ const size=getStatusDashboardSize();
+ box.classList.remove('size-0','size-1','size-2');
+ box.classList.add('size-'+size);
+ const label=document.getElementById('hud-size-label');
+ if(label)label.textContent=['เล็ก','กลาง','ใหญ่'][size];
+ const down=document.getElementById('hud-size-down');
+ const up=document.getElementById('hud-size-up');
+ if(down)down.disabled=size===0;
+ if(up)up.disabled=size===2;
+}
+function changeStatusDashboardSize(delta){
+ const next=Math.max(0,Math.min(2,getStatusDashboardSize()+delta));
+ try{localStorage.setItem(STATUS_SIZE_KEY,String(next))}catch(e){}
+ applyStatusDashboardSize();
+}
+function showStatusDashboardResizer(show){
+ const controls=document.getElementById('hud-size-controls');
+ if(controls)controls.style.display=show?'flex':'none';
+ if(show)applyStatusDashboardSize();
+}
 function renderStatusDashboard(){
   const data=officeReadActivity();
   const values=OFFICE_DEPARTMENTS.map(function(dept){return Object.assign({},dept,data[dept.id])});
@@ -2138,6 +2192,10 @@ function renderStatusDashboard(){
   '</div>';
 }
 function bindStatusDashboardActions(container){
+  const down=document.getElementById('hud-size-down');
+  const up=document.getElementById('hud-size-up');
+  if(down&&!down.dataset.bound){down.dataset.bound='1';down.addEventListener('click',()=>changeStatusDashboardSize(-1))}
+  if(up&&!up.dataset.bound){up.dataset.bound='1';up.addEventListener('click',()=>changeStatusDashboardSize(1))}
   container.querySelectorAll('[data-chat-id]').forEach(function(btn){
     btn.onclick=function(){const dept=staff.find(x=>x.id===btn.dataset.chatId);if(dept){closeHud();openChat(dept)}};
   });
@@ -2155,6 +2213,7 @@ function refreshStatusDashboard(){
 function openStatusDashboard(){
   openHud('สถานะการทำงาน',renderStatusDashboard());
   document.getElementById('hudbox').classList.add('status-dashboard');
+  applyStatusDashboardSize();
   bindStatusDashboardActions(document.getElementById('hudcontent'));
 }
 const CHAT_TRANSCRIPTS_KEY='factUnlockedChatTranscriptsV1';
@@ -2666,6 +2725,7 @@ function openHud(title,html){
  const bg=document.getElementById('hudbg');document.getElementById('hudtitle').textContent=title;
  const content=document.getElementById('hudcontent');content.innerHTML=html;
  document.getElementById('hudbox').classList.toggle('status-dashboard',title==='สถานะการทำงาน');
+ showStatusDashboardResizer(title==='สถานะการทำงาน');
  bg.style.display='flex';
  content.querySelectorAll('[data-chat-id]').forEach(btn=>btn.onclick=()=>{const n=staff.find(x=>x.id===btn.dataset.chatId);if(n){bg.style.display='none';openChat(n)}});
 }
