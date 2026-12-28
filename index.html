@@ -1773,6 +1773,10 @@ function workflowInitialStates(job){
   workflowSetDept(job,d.id,'waiting',job.topic,'รอขั้นตอนก่อนหน้า');
  });
 }
+function workflowEvidenceReady(value){
+ const text=String(value||'').replace(/https?:\/\/\S+/gi,' ').replace(/\s+/g,' ').trim();
+ return text.length>=200;
+}
 function workflowPhaseLabel(phase){
  return ({
   strategy:'Strategy กำลังวางแผน',
@@ -1824,7 +1828,7 @@ function workflowRenderPanel(){
   return '<section class="workflow-card"><h3>＋ ส่งงานใหม่เข้าระบบ</h3><div class="workflow-intro">กรอกหัวข้อหรือคำสั่งครั้งเดียว ระบบจะส่งงานต่อ Strategy → Research → Fact Check → CEO → Editorial → Creative → Meta AI → Production → Distribution พร้อมอัปเดตจุดสถานะที่ป้ายแผนก</div>'+
    '<div class="workflow-field"><label>หัวข้อ / งานที่ต้องการให้ผลิต</label><input id="workflow-topic" placeholder="เช่น คลิป FACT UNLOCKED เรื่อง..."></div>'+
    '<div class="workflow-field"><label>ข้อกำหนดเพิ่มเติม</label><textarea id="workflow-instruction" placeholder="เช่น คลิป 9:16 ความยาว 1–3 นาที ต้องเตรียมโพสต์ล่วงหน้าหนึ่งวัน"></textarea></div>'+
-   '<div class="workflow-field"><label>แหล่งอ้างอิงหรือข้อมูลตั้งต้น (ถ้ามี)</label><textarea id="workflow-sources" placeholder="วาง URL, ข้อความจาก RESEARCH หรือเอกสารหลักฐานที่ต้องการให้ทีมตรวจสอบ"></textarea></div>'+
+   '<div class="workflow-field"><label>หลักฐานจากแหล่งอ้างอิง (ถ้ามี)</label><textarea id="workflow-sources" placeholder="วาง URL พร้อมข้อความ/เนื้อหาจากแหล่งต้นทาง เช่น ย่อหน้าสำคัญหรือข้อความจาก Research"></textarea></div>'+
    '<div class="workflow-actions"><button class="primary" data-workflow-start>ส่งงานให้ทีมเริ่มดำเนินการ</button></div>'+
    '<div class="workflow-note">หมายเหตุ: Research AI ใน Worker รุ่นปัจจุบันไม่มีการค้นเว็บ จึงต้องนำลิงก์หรือ Research ที่ค้นจาก ChatGPT มาใส่ก่อน Fact Check จะอนุมัติผ่าน</div></section>';
  }
@@ -1840,7 +1844,7 @@ function workflowRenderPanel(){
  let actions='';
  if(job.phase==='awaiting_evidence'||job.phase==='factcheck_hold'){
   gate='<div class="workflow-gate"><strong>หยุดรอหลักฐานก่อนผ่าน Fact Check</strong><p>นำแหล่งข้อมูลที่ตรวจสอบได้หรือ Research Brief ที่มี URL มาใส่ด้านล่าง แล้วส่งให้ Fact Check ตรวจซ้ำ ระบบจะไม่ปล่อยให้เขียนบทจากข้อกล่าวอ้างที่ยังไม่มีหลักฐาน</p></div>'+
-   '<div class="workflow-field"><label>แหล่งข้อมูลเพิ่มเติม / Research จาก ChatGPT</label><textarea id="workflow-evidence" placeholder="วาง URL และข้อความหลักฐานที่ต้องการให้ Fact Check ตรวจสอบ">'+officeEscape(job.sources||'')+'</textarea></div>';
+   '<div class="workflow-field"><label>แหล่งข้อมูลเพิ่มเติม / Research จาก ChatGPT</label><textarea id="workflow-evidence" placeholder="วาง URL พร้อมข้อความหรือเนื้อหาจากแหล่งต้นทางอย่างน้อย 200 ตัวอักษร">'+officeEscape(job.sources||'')+'</textarea></div>';
   actions='<button class="primary" data-workflow-evidence>ส่งหลักฐานให้ Fact Check ตรวจซ้ำ</button>';
  }else if(job.phase==='awaiting_ceo'){
   gate='<div class="workflow-gate"><strong>Fact Check ผ่านแล้ว · รอ CEO อนุมัติ</strong><p>ตรวจ Strategic Brief, Research Brief และ Fact Check ก่อนอนุมัติให้ Editorial เขียนบทและ Creative สร้าง Prompt</p></div>';
@@ -1907,7 +1911,7 @@ async function workflowStart(){
  workflowSave(job);workflowInitialStates(job);workflowRefresh();
  let result=await workflowCallDepartment('strategy',job);if(result===null)return;
  result=await workflowCallDepartment('research',job);if(result===null)return;
- if(sources.trim()){
+ if(workflowEvidenceReady(sources)){
   await workflowRunFactCheck(job);
  }else{
   job.phase='awaiting_evidence';workflowSave(job);
@@ -1933,7 +1937,7 @@ async function workflowRunFactCheck(job){
 async function workflowSupplyEvidence(){
  const job=workflowCurrent();if(!job)return;
  const value=(document.getElementById('workflow-evidence')?.value||'').trim();
- if(!value){toast('กรุณาใส่ URL หรือข้อมูลหลักฐานก่อน');return}
+ if(!workflowEvidenceReady(value)){toast('กรุณาวางข้อความหรือเนื้อหาจากแหล่งอ้างอิงอย่างน้อย 200 ตัวอักษร ไม่ใช่ URL อย่างเดียว');return}
  job.sources=value;workflowSave(job);
  await workflowRunFactCheck(job);
 }
