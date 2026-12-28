@@ -473,7 +473,42 @@ html,body,#app{background:#07121a;color:#edf3ef}
  #bottom-toolbar>button{font-size:7px;padding:6px 7px}
 }
 
-</style></head><body><div id="app">
+</style><style id="office-image-polish">
+/* Render the architectural artwork with normal image interpolation. */
+canvas#game{image-rendering:auto!important}
+/* Keep the instruction clear of the bottom department labels. */
+#hint{
+ top:14px!important;
+ bottom:auto!important;
+ left:14px!important;
+ right:auto!important;
+ transform:none!important;
+ width:max-content;
+ max-width:min(360px,calc(100% - 28px));
+ white-space:normal!important;
+ text-align:left!important;
+ line-height:1.45;
+ z-index:4;
+}
+/* Keep the toolbar comfortably inside the visible stage. */
+#bottom-toolbar{
+ bottom:14px!important;
+ max-width:calc(100% - 20px);
+}
+@media(max-width:700px){
+ #hint{
+  top:10px!important;
+  left:10px!important;
+  max-width:min(280px,calc(100% - 20px));
+  font-size:8px!important;
+ }
+ #bottom-toolbar{
+  bottom:10px!important;
+  max-width:calc(100% - 12px);
+ }
+}
+</style>
+</head><body><div id="app">
 <header id="topbar">
  <div class="identity">
   <div class="avatar-chip">FU</div>
