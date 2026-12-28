@@ -2016,6 +2016,19 @@ function workflowNew(){
  WORKFLOW_DEPARTMENTS.forEach(function(d){setDepartmentActivity(d.id,{state:'idle',task:'',detail:'พร้อมรับงานใหม่',finishedAt:null})});
  refreshStatusDashboard();
 }
+function workflowRecoverOnLoad(){
+ const job=workflowCurrent();
+ if(!job)return;
+ const active=['strategy','research','fact','editorial','creative','production','distribution'];
+ if(active.indexOf(job.phase)>=0){
+  const dept=job.phase;
+  job.failedStage=dept;
+  job.phase='interrupted';
+  job.lastError='หน้าออฟฟิศถูกปิดหรือรีโหลดระหว่างที่แผนกนี้กำลังทำงาน';
+  workflowSave(job);
+  workflowSetDept(job,dept,'error',job.topic,job.lastError);
+ }
+}
 function workflowBindActions(container){
  const bind=function(selector,fn){const el=container.querySelector(selector);if(el)el.onclick=fn};
  bind('[data-workflow-start]',workflowStart);
@@ -2632,7 +2645,7 @@ document.getElementById('explore').onclick=()=>{
 document.getElementById('close').onclick=()=>document.getElementById('panelbg').style.display='none';document.getElementById('panelbg').addEventListener('click',e=>{if(e.target.id==='panelbg')e.currentTarget.style.display='none'});
 document.getElementById('zoomin').onclick=()=>{scale=Math.min(1.6,scale+.1);document.getElementById('zoomlevel').textContent=Math.round(scale*100)+'%';draw()};document.getElementById('zoomout').onclick=()=>{scale=Math.max(.65,scale-.1);document.getElementById('zoomlevel').textContent=Math.round(scale*100)+'%';draw()};document.getElementById('center').onclick=()=>{camX=camY=0;scale=1;document.getElementById('zoomlevel').textContent='100%';draw()};
 document.getElementById('meeting').onclick=()=>openChat(ceoData);
-window.addEventListener('resize',resize);resize();refreshTeamActivity();
+window.addEventListener('resize',resize);resize();workflowRecoverOnLoad();refreshTeamActivity();
 window.addEventListener('storage',function(e){if(e.key===OFFICE_ACTIVITY_KEY){refreshTeamActivity();const title=document.getElementById('hudtitle');if(title&&title.textContent==='สถานะการทำงาน')refreshStatusDashboard()}});
 setInterval(function(){
   refreshTeamActivity();
