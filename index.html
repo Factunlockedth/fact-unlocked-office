@@ -577,6 +577,7 @@ canvas#game{image-rendering:auto!important}
 .workflow-gate{margin:10px 0;padding:10px;border:1px solid #b58c46;border-radius:9px;background:#302719;color:#f4e5c3}
 .workflow-gate strong{display:block;color:#f5d27c;font-size:11px;margin-bottom:4px}
 .workflow-gate p{margin:0;font-size:10px;line-height:1.5}
+.status-pill.waiting,.status-pill.external{color:#ffdfa0;border-color:#ae8033;background:#3c2d19}.status-pill.blocked{color:#ffc0c0;border-color:#a34d4d;background:#4a242b}
 @media(max-width:620px){.workflow-timeline{grid-template-columns:repeat(2,minmax(0,1fr))}.workflow-card{padding:9px}}
 </style></head><body><div id="app">
 <header id="topbar">
@@ -1791,12 +1792,12 @@ function workflowPhaseLabel(phase){
  })[phase]||'รอเริ่มงาน';
 }
 function workflowPrompt(dept,job){
- const strategy=String(job.outputs.strategy||'').slice(0,5200);
- const research=String(job.outputs.research||'').slice(0,6500);
- const fact=String(job.outputs.fact||'').slice(0,5000);
- const editorial=String(job.outputs.editorial||'').slice(0,6500);
- const creative=String(job.outputs.creative||'').slice(0,9000);
- const sources=String(job.sources||'').slice(0,5500);
+ const strategy=String(job.outputs.strategy||'').slice(0,2600);
+ const research=String(job.outputs.research||'').slice(0,3600);
+ const fact=String(job.outputs.fact||'').slice(0,2600);
+ const editorial=String(job.outputs.editorial||'').slice(0,4000);
+ const creative=String(job.outputs.creative||'').slice(0,4500);
+ const sources=String(job.sources||'').slice(0,4500);
  const base='PROJECT: FACT UNLOCKED\nTOPIC / TASK: '+job.topic+'\nOWNER INSTRUCTIONS: '+(job.instruction||'ทำเป็นคลิปสั้น FACT UNLOCKED แนวสารคดี 9:16')+'\nOWNER-SUPPLIED SOURCES / EVIDENCE:\n'+(sources||'[ยังไม่ได้แนบหลักฐาน]')+'\n';
  if(dept==='strategy')return base+
  'ROLE: Strategy AI. ทำ Strategic Brief สำหรับงานนี้ ระบุกลุ่มผู้ชม คำสัญญาของเรื่อง มุมเล่าที่มีหลักฐานรองรับ ขอบเขต และรูปแบบส่งมอบ 1 ชุดสำหรับการผลิตล่วงหน้า ห้ามเพิ่มข้อเท็จจริงที่ไม่มีในข้อมูลตั้งต้น\nDELIVERABLE: STRATEGIC BRIEF, audience, narrative angle, clip format, key questions, production dependencies, risk notes.';
@@ -1807,24 +1808,14 @@ function workflowPrompt(dept,job){
  if(dept==='editorial')return base+
  'ROLE: Editorial AI. เขียนบทคลิป FACT UNLOCKED จากข้อมูลที่ผ่าน Fact Check GO เท่านั้น รักษาข้อเท็จจริงและข้อจำกัด ห้ามเพิ่มข้อมูลใหม่\nSTRATEGY:\n'+strategy+'\nRESEARCH:\n'+research+'\nFACT CHECK:\n'+fact+'\nDELIVERABLE: script, hook, narration, scene breakdown, subtitles Thai/English, timing, transitions, fact safety notes. Target vertical 9:16, short-form, each visual beat designed for 10-second generation units.';
  if(dept==='creative')return base+
- 'ROLE: Creative AI. แปลงบทที่ผ่านการอนุมัติเป็น Meta AI prompts พร้อมใช้งาน ใช้รูปแบบที่ Production Bridge แยกฉากได้\nSTRATEGY:\n'+strategy+'\nRESEARCH:\n'+research+'\nFACT CHECK:\n'+fact+'\nEDITORIAL SCRIPT:\n'+editorial+'\nREQUIREMENTS: vertical 9:16; scenes of 10 seconds; cinematic documentary; English META_PROMPT; same characters/locations/wardrobe continuity; Thai male voiceover; Thai and English subtitles; audio/SFX; negative prompt; evidence-safe AI reconstruction labels; no FACT UNLOCKED logo/text embedded in footage. Each scene must use:
-===SCENE_START===
-SCENE: 01
-TITLE: ...
-TIMECODE: 00:00-00:10
-META_PROMPT: ...
-VOICEOVER_TEXT: ...
-VOICE_DIRECTION: ...
-AUDIO_DIRECTION: ...
-NEGATIVE_PROMPT: ...
-ASSET_LABEL: ภาพประกอบ / Artist Impression
-CONTINUITY: ...
-===SCENE_END===
-Do not invent sources, events or dialogue.';
+ 'ROLE: Creative AI. แปลงบทที่ผ่านการอนุมัติเป็น Meta AI prompts พร้อมใช้งาน ใช้รูปแบบที่ Production Bridge แยกฉากได้\nSTRATEGY:\n'+strategy+'\nRESEARCH:\n'+research+'\nFACT CHECK:\n'+fact+'\nEDITORIAL SCRIPT:\n'+editorial+'\nREQUIREMENTS: vertical 9:16; scenes of 10 seconds; cinematic documentary; English META_PROMPT; same characters/locations/wardrobe continuity; Thai male voiceover; Thai and English subtitles; audio/SFX; negative prompt; evidence-safe AI reconstruction labels; no FACT UNLOCKED logo/text embedded in footage.\n'+
+ 'Each scene must use this exact block format:\n'+
+ '===SCENE_START===\nSCENE: 01\nTITLE: Thai scene title\nTIMECODE: 00:00-00:10\nMETA_PROMPT: English visual prompt\nVOICEOVER_TEXT: Thai narration\nVOICE_DIRECTION: voice direction\nAUDIO_DIRECTION: audio and SFX direction\nNEGATIVE_PROMPT: exclusions\nASSET_LABEL: ภาพประกอบ / Artist Impression\nCONTINUITY: continuity notes\n===SCENE_END===\n'+
+ 'Do not invent sources, events or dialogue.';
  if(dept==='production')return base+
  'ROLE: Production AI. จัดทำ QC REVIEW โดยใช้โน้ตการตรวจจริงที่เจ้าของส่งมาเท่านั้น คุณไม่สามารถเปิดดูไฟล์วิดีโอ Meta AI เองได้ ห้ามอ้างว่าตรวจไฟล์แล้วถ้าไม่ได้แนบ\nCREATIVE PROMPTS:\n'+creative+'\nOWNER VIDEO QC NOTES:\n'+String(job.qcNotes||'[เจ้าของยังไม่ได้กรอกผลตรวจ]')+'\nDELIVERABLE: scene checklist, visual continuity, subtitles/audio checks, export settings, missing fixes. Mark unknown items as NOT VERIFIED. End with FINAL PRODUCTION STATUS: READY FOR OWNER REVIEW or NEEDS REVISION. Do not claim upload/render.';
  if(dept==='distribution')return base+
- 'ROLE: Distribution AI. จัดทำชุดเผยแพร่แบบ DRAFT จาก Editorial และ Creative พร้อม Production notes ห้ามอ้างว่าโพสต์หรือตั้งเวลาแล้ว\nEDITORIAL:\n'+editorial+'\nCREATIVE:\n'+creative+'\nPRODUCTION QC:\n'+String(job.outputs.production||'')+'\nDELIVERABLE: TikTok, YouTube Shorts, Facebook Reels, Instagram Reels title/caption/description/hashtags/CTA/cover direction/pinned comment and posting checklist. Clearly label DRAFT — WAITING FOR OWNER FINAL APPROVAL.';
+ 'ROLE: Distribution AI. จัดทำชุดเผยแพร่แบบ DRAFT จาก Editorial และ Creative พร้อม Production notes ห้ามอ้างว่าโพสต์หรือตั้งเวลาแล้ว\nEDITORIAL:\n'+editorial+'\nCREATIVE:\n'+creative+'\nPRODUCTION QC:\n'+String(job.outputs.production||'').slice(0,3500)+'\nDELIVERABLE: TikTok, YouTube Shorts, Facebook Reels, Instagram Reels title/caption/description/hashtags/CTA/cover direction/pinned comment and posting checklist. Clearly label DRAFT — WAITING FOR OWNER FINAL APPROVAL.';
  return base;
 }
 function workflowRenderPanel(){
@@ -1992,14 +1983,28 @@ async function workflowRunProduction(){
 async function workflowRetry(){
  const job=workflowCurrent();if(!job||job.phase!=='interrupted')return;
  const dept=job.failedStage;if(!dept)return;
- if(dept==='strategy')await workflowStart();
- else if(dept==='research')await workflowCallDepartment('research',job);
- else if(dept==='fact')await workflowRunFactCheck(job);
- else if(dept==='editorial'||dept==='creative'){
-  if(dept==='editorial'){let out=await workflowCallDepartment('editorial',job);if(out!==null){out=await workflowCallDepartment('creative',job);if(out!==null){job.phase='awaiting_meta';workflowSave(job);workflowSetDept(job,'production','external',job.topic,'รอสร้างวิดีโอใน Meta AI');workflowRefresh()}}}
-  else{const out=await workflowCallDepartment('creative',job);if(out!==null){job.phase='awaiting_meta';workflowSave(job);workflowSetDept(job,'production','external',job.topic,'รอสร้างวิดีโอใน Meta AI');workflowRefresh()}}
- }else if(dept==='production')await workflowRunProduction();
- else if(dept==='distribution'){const out=await workflowCallDepartment('distribution',job);if(out!==null){job.phase='completed';workflowSave(job);workflowRefresh()}}
+ if(dept==='strategy'){
+  const out=await workflowCallDepartment('strategy',job);if(out!==null){
+   const research=await workflowCallDepartment('research',job);
+   if(research!==null){if(job.sources)await workflowRunFactCheck(job);else{job.phase='awaiting_evidence';workflowSave(job);workflowSetDept(job,'fact','waiting',job.topic,'รอหลักฐานจากเจ้าของ');workflowRefresh()}}
+  }
+ }else if(dept==='research'){
+  const out=await workflowCallDepartment('research',job);
+  if(out!==null){if(job.sources)await workflowRunFactCheck(job);else{job.phase='awaiting_evidence';workflowSave(job);workflowSetDept(job,'fact','waiting',job.topic,'รอหลักฐานจากเจ้าของ');workflowRefresh()}}
+ }else if(dept==='fact'){
+  job.phase='factcheck_hold';workflowSave(job);await workflowRunFactCheck(job);
+ }else if(dept==='editorial'){
+  const out=await workflowCallDepartment('editorial',job);
+  if(out!==null){const next=await workflowCallDepartment('creative',job);if(next!==null){job.phase='awaiting_meta';workflowSave(job);workflowSetDept(job,'production','external',job.topic,'รอสร้างวิดีโอใน Meta AI');workflowRefresh()}}
+ }else if(dept==='creative'){
+  const out=await workflowCallDepartment('creative',job);
+  if(out!==null){job.phase='awaiting_meta';workflowSave(job);workflowSetDept(job,'production','external',job.topic,'รอสร้างวิดีโอใน Meta AI');workflowRefresh()}
+ }else if(dept==='production'){
+  job.phase='awaiting_production';workflowSave(job);await workflowRunProduction();
+ }else if(dept==='distribution'){
+  const out=await workflowCallDepartment('distribution',job);
+  if(out!==null){job.phase='completed';job.completedAt=Date.now();workflowSave(job);workflowRefresh()}
+ }
 }
 function workflowNew(){
  const data=workflowRead();
