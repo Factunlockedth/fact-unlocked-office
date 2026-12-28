@@ -617,37 +617,35 @@ canvas#game{image-rendering:auto!important}
 <script>
 (()=>{
 const API_BASE='https://fact-unlocked-ai-api.songvit-sre.workers.dev';
-const OFFICE_ART_WIDTH=1681,OFFICE_ART_HEIGHT=936;
+const OFFICE_ART_WIDTH=1640,OFFICE_ART_HEIGHT=1000;
 const officeArt=new Image();
 let officeArtReady=false;
 officeArt.onload=()=>{officeArtReady=true;draw()};
-officeArt.onerror=()=>console.warn('FACT UNLOCKED office reference image could not be loaded');
-officeArt.src='./assets/fact-unlocked-office-3d.png?v=20261228g';
+officeArt.onerror=()=>console.warn('FACT UNLOCKED office artwork could not be loaded');
+officeArt.src='./assets/fact-unlocked-office-labelled.svg?v=20261228i';
 const officeHotspots=[
- {id:'strategy',label:'STRATEGY',x:446,y:374,r:107},
- {id:'research',label:'RESEARCH',x:718,y:180,r:110},
- {id:'creative',label:'CREATIVE',x:970,y:241,r:110},
- {id:'production',label:'PRODUCTION',x:1215,y:313,r:116},
- {id:'ceo',label:'CEO',x:1414,y:389,r:110},
- {id:'fact',label:'FACT CHECK',x:695,y:649,r:116},
- {id:'editorial',label:'EDITORIAL',x:1039,y:763,r:128},
- {id:'distribution',label:'DISTRIBUTION',x:1314,y:573,r:119}
+ {id:'strategy',label:'STRATEGY',x:340,y:225,r:100},
+ {id:'research',label:'RESEARCH',x:695,y:145,r:105},
+ {id:'creative',label:'CREATIVE',x:900,y:155,r:105},
+ {id:'production',label:'PRODUCTION',x:1210,y:230,r:110},
+ {id:'ceo',label:'CEO',x:1470,y:275,r:100},
+ {id:'fact',label:'FACT CHECK',x:485,y:670,r:105},
+ {id:'editorial',label:'EDITORIAL',x:950,y:770,r:135},
+ {id:'distribution',label:'DISTRIBUTION',x:1355,y:575,r:105}
 ];
 const officeAvatars=[
- {id:'strategy',x:270,bottom:332,w:74,cell:0,phase:.2},
- {id:'research',x:650,bottom:255,w:70,cell:1,phase:1.1},
- {id:'creative',x:1010,bottom:296,w:72,cell:2,phase:2.0},
- {id:'production',x:1185,bottom:365,w:72,cell:3,phase:2.8},
- {id:'ceo',x:1460,bottom:445,w:72,cell:4,phase:3.6},
- {id:'fact',x:480,bottom:700,w:70,cell:5,phase:4.3},
- {id:'editorial',x:870,bottom:835,w:70,cell:6,phase:5.0},
- {id:'distribution',x:1400,bottom:660,w:70,cell:7,phase:5.8}
+ {id:'strategy',x:340,bottom:280,w:92},
+ {id:'research',x:695,bottom:203,w:96},
+ {id:'creative',x:900,bottom:213,w:96},
+ {id:'production',x:1210,bottom:288,w:96},
+ {id:'ceo',x:1470,bottom:333,w:96},
+ {id:'fact',x:485,bottom:728,w:96},
+ {id:'editorial',x:950,bottom:836,w:110},
+ {id:'distribution',x:1355,bottom:633,w:96}
 ];
 const officeStaffSheet=new Image();
 let officeStaffSheetReady=false;
-officeStaffSheet.onload=()=>{officeStaffSheetReady=true;draw()};
-officeStaffSheet.onerror=()=>console.warn('FACT UNLOCKED staff spritesheet could not be loaded');
-officeStaffSheet.src='./assets/staff-seated-spritesheet.webp?v=20261228h';
+officeStaffSheet.src='';
 
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),stage=document.getElementById('stage');
 const staffAtlas=new Image();let staffAtlasReady=false,hoveredStaffId=null;
@@ -1574,8 +1572,6 @@ function draw(t=performance.now()){
  ctx.save();
  ctx.translate(v.ox,v.oy);ctx.scale(v.view,v.view);ctx.translate(camX,camY);
  ctx.drawImage(officeArt,0,0,OFFICE_ART_WIDTH,OFFICE_ART_HEIGHT);
- drawOfficeMiniStaff(t);
- officeHotspots.forEach(item=>drawDepartmentTag(item,item.id===hoveredStaffId));
  ctx.restore();
 }
 function animate(t){
