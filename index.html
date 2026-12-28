@@ -142,7 +142,8 @@ header{background:linear-gradient(105deg,#0b1425 0%,#172943 55%,#101a2d 100%);bo
 #bottom-toolbar>button{border:1px solid #6a7d95;border-radius:7px;background:#142640;color:#e9edf3;font-size:9px;padding:8px 11px}
 #bottom-toolbar>button b{color:#f1c765;margin-right:4px;font-size:13px}
 #bottom-toolbar>button.selected{border-color:#e7b84d;color:#ffe39b;box-shadow:0 0 10px #e8b84d65}
-#controls{position:static;display:flex;align-items:center;gap:4px;margin-left:3px}
+#controls{position:static;display:flex;align-items:center;gap:4px;margin-left:3px;pointer-events:auto;z-index:4}
+#controls button{pointer-events:auto;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
 #controls button{border:1px solid #7186a0;background:#12243a;color:#f7dd9b;border-radius:7px;padding:6px 9px;font-size:12px}
 #zoomlevel{font-size:9px;color:#e4eaf1;min-width:32px;text-align:center}
 #hint{z-index:3;bottom:17px;left:12px;transform:none;font-size:8px;padding:7px 10px;background:#09172adf;color:#d6e2ee;border:1px solid #536f8d;box-shadow:0 3px 9px #0008}
@@ -731,7 +732,7 @@ canvas#game{image-rendering:auto!important}
  <div id="bottom-toolbar">
   <button id="overview" class="selected"><b>▦</b> มุมมองภาพรวม</button>
   <button id="explore"><b>♙</b> สำรวจสำนักงาน</button>
-  <div id="controls"><button id="zoomout">－</button><span id="zoomlevel">100%</span><button id="zoomin">＋</button><button id="center">⌖</button></div>
+  <div id="controls"><button id="zoomout" type="button" aria-label="ย่อภาพสำนักงาน" title="ย่อภาพสำนักงาน">－</button><span id="zoomlevel">70%</span><button id="zoomin" type="button" aria-label="ขยายภาพสำนักงาน" title="ขยายภาพสำนักงาน">＋</button><button id="center" type="button" aria-label="จัดภาพให้อยู่กึ่งกลางและคืนค่าขนาดเริ่มต้น" title="จัดภาพกึ่งกลาง / ขนาดเริ่มต้น">⌖</button></div>
  </div>
  <div id="hint">แตะป้ายชื่อทั้ง 8 แผนกบนสำนักงาน เพื่อเปิดห้องทำงานและสนทนากับ AI</div>
  <div id="toast"></div>
@@ -803,7 +804,8 @@ staffAtlas.onload=()=>{staffAtlasReady=true};
 staffAtlas.onerror=()=>console.warn('Staff sprite atlas unavailable; using fallback avatars');
 staffAtlas.src='';
 const CW=900,CH=650,TW=46,TH=23,OX=450,OY=170;
-let dpr=1,scale=1,camX=0,camY=0,selected=null,drag=null;
+const DEFAULT_OFFICE_SCALE=0.70;
+let dpr=1,scale=DEFAULT_OFFICE_SCALE,camX=0,camY=0,selected=null,drag=null;
 const W=16,H=14;
 const floor=Array.from({length:H},()=>Array(W).fill(1));
 const furniture=[];
@@ -2756,7 +2758,7 @@ const viewContent={
 document.querySelectorAll('#mainnav [data-view]').forEach(btn=>btn.addEventListener('click',()=>{
  document.querySelectorAll('#mainnav [data-view]').forEach(x=>x.classList.toggle('active',x===btn));
  const view=btn.dataset.view;
- if(view==='home'){closeHud();camX=camY=0;scale=1;document.getElementById('zoomlevel').textContent='100%';draw();return}
+ if(view==='home'){closeHud();camX=camY=0;setOfficeZoom(DEFAULT_OFFICE_SCALE);return}
  if(view==='reports'){openStatusDashboard();return}
  const c=viewContent[view];if(c)openHud(c[0],c[1]);
  if(view==='projects'){const b=document.getElementById('open-bridge');if(b)b.onclick=()=>{closeHud();document.getElementById('bridgebg').style.display='flex'}}
@@ -2778,7 +2780,7 @@ document.querySelectorAll('#left-rail [data-rail]').forEach(btn=>btn.addEventLis
 }));
 document.getElementById('overview').onclick=()=>{
  document.getElementById('overview').classList.add('selected');document.getElementById('explore').classList.remove('selected');
- closeHud();camX=camY=0;draw();toast('มุมมองสำนักงานใหญ่');
+ closeHud();camX=camY=0;setOfficeZoom(DEFAULT_OFFICE_SCALE);toast('มุมมองสำนักงานใหญ่');
 };
 document.getElementById('explore').onclick=()=>{
  document.getElementById('explore').classList.add('selected');document.getElementById('overview').classList.remove('selected');
@@ -2786,7 +2788,10 @@ document.getElementById('explore').onclick=()=>{
 };
 
 document.getElementById('close').onclick=()=>document.getElementById('panelbg').style.display='none';document.getElementById('panelbg').addEventListener('click',e=>{if(e.target.id==='panelbg')e.currentTarget.style.display='none'});
-document.getElementById('zoomin').onclick=()=>{scale=Math.min(1.6,scale+.1);document.getElementById('zoomlevel').textContent=Math.round(scale*100)+'%';draw()};document.getElementById('zoomout').onclick=()=>{scale=Math.max(.65,scale-.1);document.getElementById('zoomlevel').textContent=Math.round(scale*100)+'%';draw()};document.getElementById('center').onclick=()=>{camX=camY=0;scale=1;document.getElementById('zoomlevel').textContent='100%';draw()};
+function setOfficeZoom(next){scale=Math.max(.25,Math.min(1.6,Math.round(next*100)/100));document.getElementById('zoomlevel').textContent=Math.round(scale*100)+'%';draw()}
+document.getElementById('zoomin').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();setOfficeZoom(scale+.05)});
+document.getElementById('zoomout').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();setOfficeZoom(scale-.05)});
+document.getElementById('center').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();camX=camY=0;setOfficeZoom(DEFAULT_OFFICE_SCALE)});
 document.getElementById('meeting').onclick=()=>openChat(ceoData);
 window.addEventListener('resize',resize);resize();workflowRecoverOnLoad();refreshTeamActivity();
 window.addEventListener('storage',function(e){if(e.key===OFFICE_ACTIVITY_KEY){refreshTeamActivity();const title=document.getElementById('hudtitle');if(title&&title.textContent==='สถานะการทำงาน')refreshStatusDashboard()}});
