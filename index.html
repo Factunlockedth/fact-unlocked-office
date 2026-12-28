@@ -617,21 +617,21 @@ canvas#game{image-rendering:auto!important}
 <script>
 (()=>{
 const API_BASE='https://fact-unlocked-ai-api.songvit-sre.workers.dev';
-const OFFICE_ART_WIDTH=1100,OFFICE_ART_HEIGHT=613;
+const OFFICE_ART_WIDTH=1681,OFFICE_ART_HEIGHT=936;
 const officeArt=new Image();
 let officeArtReady=false;
 officeArt.onload=()=>{officeArtReady=true;draw()};
 officeArt.onerror=()=>console.warn('FACT UNLOCKED office reference image could not be loaded');
-officeArt.src='./assets/fact-unlocked-office-3d.webp?v=20261228f';
+officeArt.src='./assets/fact-unlocked-office-3d.png?v=20261228g';
 const officeHotspots=[
- {id:'strategy',label:'STRATEGY',x:292,y:245,r:70},
- {id:'research',label:'RESEARCH',x:470,y:118,r:72},
- {id:'creative',label:'CREATIVE',x:635,y:158,r:72},
- {id:'production',label:'PRODUCTION',x:795,y:205,r:76},
- {id:'ceo',label:'CEO',x:925,y:255,r:72},
- {id:'fact',label:'FACT CHECK',x:455,y:425,r:76},
- {id:'editorial',label:'EDITORIAL',x:680,y:500,r:84},
- {id:'distribution',label:'DISTRIBUTION',x:860,y:375,r:78}
+ {id:'strategy',label:'STRATEGY',x:446,y:374,r:107},
+ {id:'research',label:'RESEARCH',x:718,y:180,r:110},
+ {id:'creative',label:'CREATIVE',x:970,y:241,r:110},
+ {id:'production',label:'PRODUCTION',x:1215,y:313,r:116},
+ {id:'ceo',label:'CEO',x:1414,y:389,r:110},
+ {id:'fact',label:'FACT CHECK',x:695,y:649,r:116},
+ {id:'editorial',label:'EDITORIAL',x:1039,y:763,r:128},
+ {id:'distribution',label:'DISTRIBUTION',x:1314,y:573,r:119}
 ];
 
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),stage=document.getElementById('stage');
@@ -1437,7 +1437,7 @@ function moveCEO(tx,ty){
  ceoState.wait=0;
 }
 function officeView(){
- // Never upscale the office artwork beyond its native 1100 x 613 resolution.
+ // Never upscale the office artwork beyond its native 1681 x 936 resolution.
  const mobile=stage.clientWidth<=760;
  const fit=Math.min(1,(stage.clientWidth-18)/OFFICE_ART_WIDTH,(stage.clientHeight-22)/OFFICE_ART_HEIGHT);
  const view=fit*scale;
@@ -1476,19 +1476,19 @@ function drawOfficeBackground(){
 function drawDepartmentTag(item,hovered=false){
  const x=item.x,y=item.y;
  ctx.save();
- ctx.font='700 15px system-ui,-apple-system,"Segoe UI",sans-serif';
+ ctx.font='700 23px system-ui,-apple-system,"Segoe UI",sans-serif';
  const label=item.label;
- const w=Math.max(78,ctx.measureText(label).width+22),h=28;
+ const w=Math.max(119,ctx.measureText(label).width+34),h=43;
  const left=x-w/2,top=y-h/2;
- ctx.shadowColor='rgba(0,0,0,.2)';ctx.shadowBlur=hovered?12:5;
+ ctx.shadowColor='rgba(0,0,0,.2)';ctx.shadowBlur=hovered?18:8;
  ctx.fillStyle=hovered?'rgba(14,42,52,.97)':'rgba(17,37,46,.88)';
  ctx.strokeStyle=hovered?'#e7c27a':'rgba(185,157,105,.88)';
- ctx.lineWidth=hovered?2:1;
- ctx.beginPath();ctx.roundRect(left,top,w,h,7);ctx.fill();ctx.stroke();
+ ctx.lineWidth=hovered?3:1.5;
+ ctx.beginPath();ctx.roundRect(left,top,w,h,11);ctx.fill();ctx.stroke();
  ctx.shadowBlur=0;
- ctx.fillStyle='#d8bd80';ctx.beginPath();ctx.arc(left+11,y,3.2,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#d8bd80';ctx.beginPath();ctx.arc(left+17,y,4.9,0,Math.PI*2);ctx.fill();
  ctx.fillStyle='#f3f1e9';ctx.textAlign='center';ctx.textBaseline='middle';
- ctx.fillText(label,x+6,y,w-20);
+ ctx.fillText(label,x+9,y,w-31);
  if(hovered){
   ctx.strokeStyle='rgba(211,174,111,.8)';ctx.lineWidth=1.5;
   ctx.beginPath();ctx.arc(x,y,item.r*.48,0,Math.PI*2);ctx.stroke();
