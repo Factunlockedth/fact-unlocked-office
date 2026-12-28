@@ -457,6 +457,22 @@ html,body,#app{background:#07121a;color:#edf3ef}
  #mainnav .navtab small{font-size:6.5px!important}
 }
 
+
+/* Reference-office art direction: 3D architectural cutaway, no pixel-art overlays. */
+#stage{background:#e8edf1!important;isolation:isolate}
+#stage:before{opacity:0!important;display:none!important}
+#game{image-rendering:auto!important;touch-action:none;cursor:grab}
+#hint{background:rgba(19,39,49,.92)!important;border-color:#a98b5b!important;color:#f3eee3!important;box-shadow:0 4px 12px #23323a33!important}
+#bottom-toolbar{background:rgba(18,38,47,.94)!important;border-color:#a98b5b!important}
+#bottom-toolbar>button{background:#24404a!important;border-color:#607d7b!important;color:#f0eee7!important}
+#bottom-toolbar>button.selected{border-color:#e1bf7b!important;color:#f2d69a!important}
+@media(max-width:760px){
+ #stage{background:#e8edf1!important}
+ #hint{bottom:68px;max-width:90%;font-size:8px;line-height:1.4}
+ #bottom-toolbar{bottom:8px;max-width:calc(100% - 10px)}
+ #bottom-toolbar>button{font-size:7px;padding:6px 7px}
+}
+
 </style></head><body><div id="app">
 <header id="topbar">
  <div class="identity">
@@ -518,7 +534,7 @@ html,body,#app{background:#07121a;color:#edf3ef}
   <button id="explore"><b>♙</b> สำรวจสำนักงาน</button>
   <div id="controls"><button id="zoomout">－</button><span id="zoomlevel">100%</span><button id="zoomin">＋</button><button id="center">⌖</button></div>
  </div>
- <div id="hint">แตะพนักงานหรือโต๊ะเพื่อเปิดแผนก · แตะพื้นให้ CEO เดินไปยังจุดนั้น</div>
+ <div id="hint">แตะป้ายชื่อทั้ง 8 แผนกบนสำนักงาน เพื่อเปิดห้องทำงานและสนทนากับ AI</div>
  <div id="toast"></div>
  <div id="hudbg"><div id="hudbox"><div id="hudhead"><strong id="hudtitle">FACT UNLOCKED</strong><button id="hudclose">ปิด ✕</button></div><div id="hudcontent"></div></div></div>
  <div id="panelbg"><div id="panel"><button id="close">ปิด ✕</button><h2 id="ptitle">พนักงาน</h2><p id="pdesc"></p><div id="pitems"></div><button id="paction" style="width:100%;margin-top:12px;background:linear-gradient(90deg,#e9c66c,#b28339);color:#172238;border:0;border-radius:8px;padding:11px;font-weight:800">เริ่มสนทนา</button></div></div>
@@ -566,6 +582,23 @@ html,body,#app{background:#07121a;color:#edf3ef}
 <script>
 (()=>{
 const API_BASE='https://fact-unlocked-ai-api.songvit-sre.workers.dev';
+const OFFICE_ART_WIDTH=1100,OFFICE_ART_HEIGHT=613;
+const officeArt=new Image();
+let officeArtReady=false;
+officeArt.onload=()=>{officeArtReady=true;draw()};
+officeArt.onerror=()=>console.warn('FACT UNLOCKED office reference image could not be loaded');
+officeArt.src='./assets/fact-unlocked-office-3d.webp?v=20261228a';
+const officeHotspots=[
+ {id:'strategy',label:'STRATEGY',x:292,y:245,r:70},
+ {id:'research',label:'RESEARCH',x:470,y:118,r:72},
+ {id:'creative',label:'CREATIVE',x:635,y:158,r:72},
+ {id:'production',label:'PRODUCTION',x:795,y:205,r:76},
+ {id:'ceo',label:'CEO',x:925,y:255,r:72},
+ {id:'fact',label:'FACT CHECK',x:455,y:425,r:76},
+ {id:'editorial',label:'EDITORIAL',x:680,y:500,r:84},
+ {id:'distribution',label:'DISTRIBUTION',x:860,y:375,r:78}
+];
+
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),stage=document.getElementById('stage');
 const staffAtlas=new Image();let staffAtlasReady=false,hoveredStaffId=null;
 staffAtlas.onload=()=>{staffAtlasReady=true};
@@ -594,7 +627,7 @@ function resize(){
  let r=stage.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);
  canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);
  ctx.setTransform(dpr,0,0,dpr,0,0);
- ctx.imageSmoothingEnabled=false;
+ ctx.imageSmoothingEnabled=true;
  draw()
 }
 function clear(){ctx.clearRect(0,0,stage.clientWidth,stage.clientHeight)}
@@ -1369,14 +1402,11 @@ function moveCEO(tx,ty){
  ceoState.wait=0;
 }
 function officeView(){
- const frame={x:112,y:28,w:705,h:500};
+ const fit=Math.min((stage.clientWidth-18)/OFFICE_ART_WIDTH,(stage.clientHeight-22)/OFFICE_ART_HEIGHT);
  const mobile=stage.clientWidth<=760;
- const fit=Math.min((stage.clientWidth-(mobile?12:20))/frame.w,(stage.clientHeight-18)/frame.h);
- const view=fit*scale*(mobile?1.02:.92);
- const ox=(stage.clientWidth-frame.w*view)/2-frame.x*view;
- const oy=mobile
-  ? Math.max(8,stage.clientHeight*.34-frame.h*view/2-frame.y*view)
-  : (stage.clientHeight-frame.h*view)/2-frame.y*view;
+ const view=fit*scale*(mobile?1.02:1);
+ const ox=(stage.clientWidth-OFFICE_ART_WIDTH*view)/2;
+ const oy=(stage.clientHeight-OFFICE_ART_HEIGHT*view)/2;
  return {fit,view,ox,oy};
 }
 function drawOfficePendant(x,y,z=136,tone='#e9c77a'){
@@ -1407,17 +1437,50 @@ function drawOfficeBackground(){
  hqSafeDraw('minimal furniture',drawFurniture);
  hqSafeDraw('soft office lighting',drawOfficeAtmosphere);
 }
+function drawDepartmentTag(item,hovered=false){
+ const x=item.x,y=item.y;
+ ctx.save();
+ ctx.font='700 15px system-ui,-apple-system,"Segoe UI",sans-serif';
+ const label=item.label;
+ const w=Math.max(78,ctx.measureText(label).width+22),h=28;
+ const left=x-w/2,top=y-h/2;
+ ctx.shadowColor='rgba(0,0,0,.2)';ctx.shadowBlur=hovered?12:5;
+ ctx.fillStyle=hovered?'rgba(14,42,52,.97)':'rgba(17,37,46,.88)';
+ ctx.strokeStyle=hovered?'#e7c27a':'rgba(185,157,105,.88)';
+ ctx.lineWidth=hovered?2:1;
+ ctx.beginPath();ctx.roundRect(left,top,w,h,7);ctx.fill();ctx.stroke();
+ ctx.shadowBlur=0;
+ ctx.fillStyle='#d8bd80';ctx.beginPath();ctx.arc(left+11,y,3.2,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#f3f1e9';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillText(label,x+6,y,w-20);
+ if(hovered){
+  ctx.strokeStyle='rgba(211,174,111,.8)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(x,y,item.r*.48,0,Math.PI*2);ctx.stroke();
+ }
+ ctx.restore();
+}
+function officeHotspotAt(x,y){
+ return officeHotspots.find(h=>{
+  const dx=(x-h.x)/h.r,dy=(y-h.y)/(h.r*.72);
+  return dx*dx+dy*dy<=1;
+ });
+}
 function draw(t=performance.now()){
  const v=officeView();
  ctx.setTransform(dpr,0,0,dpr,0,0);
  ctx.clearRect(0,0,stage.clientWidth,stage.clientHeight);
+ ctx.fillStyle='#e8edf1';
+ ctx.fillRect(0,0,stage.clientWidth,stage.clientHeight);
+ if(!officeArtReady){
+  ctx.fillStyle='#52636a';ctx.font='600 14px system-ui,sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('กำลังเปิดสำนักงาน FACT UNLOCKED…',stage.clientWidth/2,stage.clientHeight/2);
+  return;
+ }
  ctx.save();
  ctx.translate(v.ox,v.oy);ctx.scale(v.view,v.view);ctx.translate(camX,camY);
- try{drawOfficeBackground()}catch(err){console.error('Office architecture render failed',err)}
- try{drawNPCs(t)}catch(err){console.error('Office NPC layer failed',err)}
- try{drawWorkstationFronts()}catch(err){console.error('Office desk layer failed',err)}
- try{drawCEO(t)}catch(err){console.error('Office CEO layer failed',err)}
- try{drawStaffNameplates()}catch(err){console.error('Office nameplate layer failed',err)}
+ ctx.drawImage(officeArt,0,0,OFFICE_ART_WIDTH,OFFICE_ART_HEIGHT);
+ officeHotspots.forEach(item=>drawDepartmentTag(item,item.id===hoveredStaffId));
  ctx.restore();
 }
 function animate(t){
@@ -1847,36 +1910,42 @@ document.getElementById('bridge-openmeta').addEventListener('click',function(){
 bridgeLoad();
 
 function toast(s){let e=document.getElementById('toast');e.textContent=s;e.style.display='block';clearTimeout(window.to);window.to=setTimeout(()=>e.style.display='none',2300)}
-function onDown(e){let r=canvas.getBoundingClientRect();let sx=(e.clientX-r.left)*stage.clientWidth/r.width,sy=(e.clientY-r.top)*stage.clientHeight/r.height;drag={x:e.clientX,y:e.clientY,sx,sy};canvas.setPointerCapture(e.pointerId)}
+function onDown(e){
+ const r=canvas.getBoundingClientRect();
+ const sx=(e.clientX-r.left)*stage.clientWidth/r.width;
+ const sy=(e.clientY-r.top)*stage.clientHeight/r.height;
+ drag={x:e.clientX,y:e.clientY,sx,sy};
+ canvas.setPointerCapture(e.pointerId);
+}
 canvas.addEventListener('pointermove',e=>{
- if(e.pointerType!=='mouse'||drag)return;
+ if(drag)return;
  const r=canvas.getBoundingClientRect(),v=officeView();
- const sx=(e.clientX-r.left)*stage.clientWidth/r.width,sy=(e.clientY-r.top)*stage.clientHeight/r.height;
+ const sx=(e.clientX-r.left)*stage.clientWidth/r.width;
+ const sy=(e.clientY-r.top)*stage.clientHeight/r.height;
  const xx=(sx-v.ox)/v.view-camX,yy=(sy-v.oy)/v.view-camY;
- const found=npcState.find(n=>Math.abs(xx-n.x)<27&&Math.abs(yy-(n.y-25))<34);
- hoveredStaffId=found?found.data.id:null;
+ const found=officeHotspotAt(xx,yy);
+ hoveredStaffId=found?found.id:null;
+ canvas.style.cursor=found?'pointer':'grab';
+ draw();
 });
 canvas.addEventListener('pointerdown',onDown);
 canvas.addEventListener('pointerup',e=>{
  if(!drag)return;
  const v=officeView(),dx=e.clientX-drag.x,dy=e.clientY-drag.y;
- if(Math.hypot(dx,dy)>8){camX+=dx/v.view;camY+=dy/v.view;drag=null;draw();return}
+ if(Math.hypot(dx,dy)>8){
+  camX+=dx/v.view;camY+=dy/v.view;drag=null;draw();return;
+ }
  const xx=(drag.sx-v.ox)/v.view-camX,yy=(drag.sy-v.oy)/v.view-camY;
- const found=npcState.find(n=>Math.abs(xx-n.x)<27&&Math.abs(yy-(n.y-25))<34);
- if(found)openChat(found.data);
- else {
-  // Desk hit targets make every department clickable even when the sprite is partly covered.
-  const desk=officeWorkstations.find(s=>{
-   const p=worldPoint(s.x,s.y);
-   return Math.abs(xx-p.x)<48 && Math.abs(yy-(p.y-16))<50;
-  });
-  const deskAgent=desk?staff.find(s=>s.id===desk.id):null;
-  if(deskAgent)openChat(deskAgent);
-  else if(Math.abs(xx-ceoState.x)<30&&Math.abs(yy-(ceoState.y-25))<38)openChat(ceoData);
-  else moveCEO(xx,yy);
+ const hotspot=officeHotspotAt(xx,yy);
+ if(hotspot){
+  const department=staff.find(s=>s.id===hotspot.id);
+  if(department)openChat(department);
+ }else{
+  toast('แตะป้ายชื่อแผนกเพื่อเปิดห้องทำงาน');
  }
  drag=null;
 });
+canvas.addEventListener('pointercancel',()=>{drag=null});
 
 function openHud(title,html){
  const bg=document.getElementById('hudbg');document.getElementById('hudtitle').textContent=title;
@@ -1891,7 +1960,7 @@ const viewContent={
  team:['ทีมงาน AI','<p>ทีมหลัก 8 แผนก เลือกพนักงานเพื่อเริ่มสนทนาโดยตรง</p>'+staff.filter(n=>!n.virtual).map(n=>'<button class="hud-action" data-chat-id="'+n.id+'"><b>'+n.name+'</b><br>'+n.role+'</button>').join('')],
  knowledge:['คลังความรู้','<p>Research รวบรวมข้อมูลต้นทาง ส่วน Fact Check ตรวจสอบคำกล่าวอ้างและระดับความน่าเชื่อถือ</p><p class="hud-muted">พื้นที่นี้เป็นทางลัดไปยังทีมงาน ยังไม่ได้เป็นฐานเอกสารที่ซิงก์ไฟล์อัตโนมัติ</p><button class="hud-action" data-chat-id="research">คุยกับ Research AI</button><button class="hud-action" data-chat-id="fact">คุยกับ Fact Check AI</button>'],
  reports:['รายงานและ Analytics','<p>Analytics AI เป็นผู้ช่วยวิเคราะห์ผลสำหรับเมนูรายงาน ไม่ใช่แผนกแยกในผังสำนักงานใหญ่</p><p class="hud-muted">รายงานจริงจะแสดงเมื่อเชื่อมข้อมูลแพลตฟอร์มและระบบวิเคราะห์เรียบร้อย</p><button class="hud-action" data-chat-id="analytics">คุยกับ Analytics AI</button>'],
- settings:['การใช้งานสำนักงาน','<p>แตะพนักงานหรือโต๊ะเพื่อเปิดแชต · แตะพื้นที่ว่างเพื่อให้ CEO เดิน · ใช้ปุ่ม + / − เพื่อซูม และ ⌖ เพื่อจัดมุมมองใหม่</p><p class="hud-muted">บน iPhone สามารถลากฉากเพื่อเลื่อนมุมกล้องได้</p>']
+ settings:['การใช้งานสำนักงาน','<p>แตะป้ายชื่อหรือพื้นที่ของแต่ละแผนกเพื่อเปิดแชต · ลากภาพเพื่อเลื่อนมุมมอง · ใช้ปุ่ม + / − เพื่อซูม และ ⌖ เพื่อจัดภาพใหม่</p><p class="hud-muted">บน iPhone สามารถลากฉากเพื่อเลื่อนมุมกล้องได้</p>']
 };
 document.querySelectorAll('#mainnav [data-view]').forEach(btn=>btn.addEventListener('click',()=>{
  document.querySelectorAll('#mainnav [data-view]').forEach(x=>x.classList.toggle('active',x===btn));
@@ -1920,7 +1989,7 @@ document.getElementById('overview').onclick=()=>{
 };
 document.getElementById('explore').onclick=()=>{
  document.getElementById('explore').classList.add('selected');document.getElementById('overview').classList.remove('selected');
- openHud('โหมดสำรวจสำนักงาน','<p>แตะพื้นที่ว่างบนแผนที่เพื่อให้ CEO เดินไปยังจุดนั้น หรือแตะพนักงานเพื่อเริ่มสนทนา</p>');
+ openHud('โหมดสำรวจสำนักงาน','<p>แตะป้ายชื่อของแต่ละแผนกบนสำนักงานเพื่อเริ่มสนทนากับ AI ประจำแผนก</p>');
 };
 
 document.getElementById('close').onclick=()=>document.getElementById('panelbg').style.display='none';document.getElementById('panelbg').addEventListener('click',e=>{if(e.target.id==='panelbg')e.currentTarget.style.display='none'});
