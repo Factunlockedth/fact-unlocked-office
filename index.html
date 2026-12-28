@@ -634,15 +634,20 @@ const officeHotspots=[
  {id:'distribution',label:'DISTRIBUTION',x:1314,y:573,r:119}
 ];
 const officeAvatars=[
- {id:'strategy',x:270,y:325,s:1.08,skin:'#e7b78f',hair:'#24232b',shirt:'#284865',accent:'#63bdd2',prop:'tablet',style:'short',phase:.2},
- {id:'research',x:660,y:285,s:1.02,skin:'#f1c6a5',hair:'#48322e',shirt:'#f0f1ed',accent:'#5aa5a0',prop:'clipboard',style:'long',phase:1.1},
- {id:'creative',x:865,y:370,s:1.08,skin:'#efc19f',hair:'#563a31',shirt:'#263e5e',accent:'#48b5c4',prop:'stylus',style:'long',phase:2.0},
- {id:'production',x:1135,y:405,s:1.08,skin:'#e8b68c',hair:'#24242a',shirt:'#223b53',accent:'#5b9bb8',prop:'controller',style:'short',phase:2.8},
- {id:'ceo',x:1460,y:485,s:1.12,skin:'#edc19d',hair:'#312a2b',shirt:'#263c59',accent:'#d8b366',prop:'crossed',style:'short',phase:3.6},
- {id:'fact',x:485,y:710,s:1.02,skin:'#efc6a7',hair:'#50352e',shirt:'#f0f2ef',accent:'#d6b16a',prop:'magnifier',style:'pony',phase:4.3},
- {id:'editorial',x:865,y:835,s:1.00,skin:'#e9b991',hair:'#2c2930',shirt:'#29445d',accent:'#8da7b9',prop:'notebook',style:'short',phase:5.0},
- {id:'distribution',x:1390,y:675,s:1.04,skin:'#efc6a5',hair:'#49332e',shirt:'#f1f2ef',accent:'#57b9ae',prop:'phone',style:'long',phase:5.8}
+ {id:'strategy',x:270,bottom:332,w:74,cell:0,phase:.2},
+ {id:'research',x:650,bottom:255,w:70,cell:1,phase:1.1},
+ {id:'creative',x:1010,bottom:296,w:72,cell:2,phase:2.0},
+ {id:'production',x:1185,bottom:365,w:72,cell:3,phase:2.8},
+ {id:'ceo',x:1460,bottom:445,w:72,cell:4,phase:3.6},
+ {id:'fact',x:480,bottom:700,w:70,cell:5,phase:4.3},
+ {id:'editorial',x:870,bottom:835,w:70,cell:6,phase:5.0},
+ {id:'distribution',x:1400,bottom:660,w:70,cell:7,phase:5.8}
 ];
+const officeStaffSheet=new Image();
+let officeStaffSheetReady=false;
+officeStaffSheet.onload=()=>{officeStaffSheetReady=true;draw()};
+officeStaffSheet.onerror=()=>console.warn('FACT UNLOCKED staff spritesheet could not be loaded');
+officeStaffSheet.src='./assets/staff-seated-spritesheet.webp?v=20261228h';
 
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),stage=document.getElementById('stage');
 const staffAtlas=new Image();let staffAtlasReady=false,hoveredStaffId=null;
@@ -1507,7 +1512,9 @@ function drawDepartmentTag(item,hovered=false){
 }
 function officeHotspotAt(x,y){
  const avatar=officeAvatars.find(a=>{
-  const dx=(x-a.x)/34,dy=(y-(a.y-34))/42;
+  const h=a.w*1.2;
+  const dx=(x-a.x)/(a.w*.54+7);
+  const dy=(y-(a.bottom-h*.5))/(h*.55+7);
   return dx*dx+dy*dy<=1;
  });
  if(avatar)return officeHotspots.find(h=>h.id===avatar.id);
@@ -1517,166 +1524,37 @@ function officeHotspotAt(x,y){
  });
 }
 function drawOfficeMiniStaff(time=performance.now()){
+ if(!officeStaffSheetReady)return;
+ const cellW=80,cellH=96;
  officeAvatars.forEach(a=>{
-  const bob=Math.sin(time*.00135+a.phase)*.65;
-  const s=a.s;
+  const h=a.w*cellH/cellW;
+  const bob=Math.sin(time*.00115+a.phase)*.35;
+  const sx=(a.cell%4)*cellW;
+  const sy=Math.floor(a.cell/4)*cellH;
+  const left=a.x-a.w/2;
+  const top=a.bottom-h+bob;
   ctx.save();
-  ctx.translate(a.x,a.y+bob);
-  ctx.scale(s,s);
-
-  // Soft contact shadow and a subtle grounding ring.
-  ctx.save();
+  // Small soft contact shadow sits on the desk edge, grounding each seated figure.
   ctx.globalAlpha=.22;
-  ctx.fillStyle='#233846';
-  ctx.beginPath();ctx.ellipse(0,1,14,4,0,0,Math.PI*2);ctx.fill();
-  ctx.restore();
+  ctx.fillStyle='#243746';
+  ctx.beginPath();
+  ctx.ellipse(a.x,a.bottom-1,a.w*.25,2.4,0,0,Math.PI*2);
+  ctx.fill();
+  ctx.globalAlpha=1;
+  ctx.shadowColor='rgba(16,29,40,.30)';
+  ctx.shadowBlur=5;
+  ctx.shadowOffsetX=0;
+  ctx.shadowOffsetY=2;
+  ctx.drawImage(officeStaffSheet,sx,sy,cellW,cellH,left,top,a.w,h);
+  ctx.shadowBlur=0;
+  ctx.shadowOffsetY=0;
   if(a.id===hoveredStaffId){
-   ctx.save();ctx.strokeStyle='rgba(221,184,103,.82)';ctx.lineWidth=1.3;
-   ctx.beginPath();ctx.ellipse(0,0,19,5,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+   ctx.strokeStyle='rgba(219,181,103,.92)';
+   ctx.lineWidth=1.4;
+   ctx.beginPath();
+   ctx.ellipse(a.x,a.bottom-h*.5,a.w*.39,h*.49,0,0,Math.PI*2);
+   ctx.stroke();
   }
-
-  // Shoes and tapered trousers.
-  const trouser=a.id==='ceo'?'#303d4c':(a.id==='editorial'?'#b8a58a':'#354353');
-  ctx.lineCap='round';ctx.lineJoin='round';
-  ctx.strokeStyle=trouser;ctx.lineWidth=6;
-  ctx.beginPath();ctx.moveTo(-4,-22);ctx.lineTo(-6,-7);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(4,-22);ctx.lineTo(6,-7);ctx.stroke();
-  const shoe=ctx.createLinearGradient(-8,-7,8,-1);
-  shoe.addColorStop(0,'#202b37');shoe.addColorStop(.52,'#526170');shoe.addColorStop(1,'#18232e');
-  ctx.fillStyle=shoe;ctx.strokeStyle='#17232d';ctx.lineWidth=.8;
-  ctx.beginPath();ctx.roundRect(-12,-8,11,6,2.5);ctx.fill();ctx.stroke();
-  ctx.beginPath();ctx.roundRect(2,-8,12,6,2.5);ctx.fill();ctx.stroke();
-  ctx.fillStyle='rgba(231,239,239,.62)';
-  ctx.fillRect(-10,-3,7,.8);ctx.fillRect(4,-3,7,.8);
-
-  // Torso with softly bevelled 3D shading.
-  const body=ctx.createLinearGradient(-12,-48,13,-22);
-  body.addColorStop(0,'#ffffff');body.addColorStop(.13,a.shirt);body.addColorStop(.72,a.shirt);body.addColorStop(1,'#152a3e');
-  ctx.fillStyle=body;ctx.strokeStyle='rgba(18,36,52,.75)';ctx.lineWidth=1;
-  ctx.beginPath();ctx.moveTo(-8,-46);ctx.quadraticCurveTo(-12,-45,-12,-39);
-  ctx.lineTo(-10,-23);ctx.quadraticCurveTo(0,-19,10,-23);ctx.lineTo(12,-39);
-  ctx.quadraticCurveTo(11,-46,7,-46);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.fillStyle='rgba(255,255,255,.38)';
-  ctx.beginPath();ctx.moveTo(-7,-43);ctx.lineTo(-3,-43);ctx.lineTo(-5,-25);ctx.lineTo(-9,-26);ctx.closePath();ctx.fill();
-  ctx.fillStyle=a.accent;
-  ctx.beginPath();ctx.roundRect(5,-37,3,5,1);ctx.fill();
-  ctx.fillStyle='#f6f4eb';
-  ctx.beginPath();ctx.moveTo(-3,-45);ctx.lineTo(0,-41);ctx.lineTo(3,-45);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#d5b36b';ctx.fillRect(-.8,-40,1.6,7);
-
-  // Neck, ears and face.
-  const skin=ctx.createLinearGradient(-8,-69,9,-48);
-  skin.addColorStop(0,'#ffe0c3');skin.addColorStop(.65,a.skin);skin.addColorStop(1,'#c98e70');
-  ctx.fillStyle=skin;
-  ctx.beginPath();ctx.roundRect(-3.2,-51,6.4,8,2);ctx.fill();
-  ctx.beginPath();ctx.ellipse(-8,-59,2.4,3.2,0,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.ellipse(8,-59,2.4,3.2,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=skin;
-  ctx.beginPath();ctx.ellipse(0,-60,8.4,10.5,0,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle='rgba(120,73,58,.32)';ctx.lineWidth=.6;ctx.stroke();
-
-  // Hair silhouette and distinctive styles.
-  ctx.fillStyle=a.hair;ctx.strokeStyle='rgba(20,25,32,.55)';ctx.lineWidth=.7;
-  if(a.style==='long'){
-   ctx.beginPath();ctx.moveTo(-8,-64);
-   ctx.bezierCurveTo(-13,-78,-3,-80,4,-76);
-   ctx.bezierCurveTo(15,-72,12,-56,11,-48);
-   ctx.lineTo(8,-41);ctx.lineTo(5,-48);ctx.lineTo(-7,-48);ctx.lineTo(-10,-43);
-   ctx.bezierCurveTo(-14,-52,-14,-62,-8,-64);ctx.closePath();ctx.fill();ctx.stroke();
-   ctx.beginPath();ctx.moveTo(-7,-66);ctx.bezierCurveTo(-3,-78,8,-77,10,-67);
-   ctx.bezierCurveTo(4,-70,-1,-69,-7,-66);ctx.closePath();ctx.fill();
-  }else if(a.style==='pony'){
-   ctx.beginPath();ctx.ellipse(8,-57,4.5,10,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-   ctx.beginPath();ctx.moveTo(-9,-62);ctx.bezierCurveTo(-11,-77,0,-80,8,-74);
-   ctx.bezierCurveTo(13,-70,10,-61,7,-57);ctx.lineTo(4,-65);ctx.lineTo(-5,-65);
-   ctx.closePath();ctx.fill();ctx.stroke();
-  }else{
-   ctx.beginPath();ctx.moveTo(-9,-60);ctx.bezierCurveTo(-13,-72,-6,-78,2,-76);
-   ctx.bezierCurveTo(12,-78,13,-69,9,-60);ctx.lineTo(7,-55);
-   ctx.lineTo(4,-64);ctx.lineTo(-4,-64);ctx.lineTo(-7,-55);ctx.closePath();
-   ctx.fill();ctx.stroke();
-   ctx.fillStyle='rgba(255,255,255,.12)';
-   ctx.beginPath();ctx.moveTo(-6,-69);ctx.quadraticCurveTo(-1,-76,5,-72);ctx.lineTo(-2,-69);ctx.closePath();ctx.fill();
-  }
-
-  // Eyes, brows and a calm friendly expression.
-  ctx.fillStyle='#29313a';
-  ctx.beginPath();ctx.ellipse(-3,-60,1.05,1.3,0,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.ellipse(3,-60,1.05,1.3,0,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle='rgba(57,42,40,.72)';ctx.lineWidth=.65;
-  ctx.beginPath();ctx.moveTo(-4.5,-62.5);ctx.lineTo(-1.8,-63);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(1.8,-63);ctx.lineTo(4.5,-62.5);ctx.stroke();
-  ctx.strokeStyle='#a86155';ctx.lineWidth=.8;
-  ctx.beginPath();ctx.moveTo(-1.5,-55.5);ctx.quadraticCurveTo(0,-54.5,1.8,-55.5);ctx.stroke();
-
-  // Role-specific hand-held equipment, kept small so the office remains the focus.
-  if(a.prop==='tablet'||a.prop==='stylus'||a.prop==='clipboard'||a.prop==='notebook'||a.prop==='phone'){
-   ctx.save();ctx.translate(12,-34);ctx.rotate(-.16);
-   ctx.shadowColor='rgba(9,19,27,.28)';ctx.shadowBlur=3;ctx.shadowOffsetX=1;ctx.shadowOffsetY=2;
-   ctx.fillStyle='#233746';ctx.strokeStyle='#101d27';ctx.lineWidth=.8;
-   ctx.beginPath();ctx.roundRect(-7,-13,15,23,2);ctx.fill();ctx.stroke();
-   ctx.shadowBlur=0;ctx.shadowOffsetX=0;ctx.shadowOffsetY=0;
-   ctx.fillStyle=a.prop==='phone'?'#5a98ab':'#8cc2cd';
-   ctx.beginPath();ctx.roundRect(-5,-11,11,17,1);ctx.fill();
-   ctx.fillStyle='rgba(255,255,255,.75)';
-   ctx.fillRect(-3,-8,7,1);ctx.fillRect(-3,-5,5,.7);
-   ctx.fillStyle='#d9b76d';ctx.beginPath();ctx.arc(0,8,1,0,Math.PI*2);ctx.fill();
-   ctx.restore();
-  }
-  if(a.prop==='controller'){
-   ctx.save();ctx.translate(7,-29);ctx.rotate(-.08);
-   ctx.fillStyle='#1c2c38';ctx.strokeStyle='#0d1922';ctx.lineWidth=.8;
-   ctx.beginPath();ctx.roundRect(-12,-5,25,10,3);ctx.fill();ctx.stroke();
-   for(let i=0;i<4;i++){ctx.fillStyle=['#57bdc7','#d9b76d','#7e9bb2','#d17d71'][i];ctx.beginPath();ctx.arc(-7+i*4.6,0,1.1,0,Math.PI*2);ctx.fill();}
-   ctx.fillStyle='#cbd7dc';ctx.fillRect(5,-2,4,1.3);ctx.fillRect(6.3,-3.3,1.2,4);
-   ctx.restore();
-  }
-  if(a.prop==='magnifier'){
-   ctx.save();ctx.translate(13,-34);
-   ctx.fillStyle='#f1eadb';ctx.strokeStyle='#9a8461';ctx.lineWidth=.7;
-   ctx.beginPath();ctx.roundRect(-8,-10,13,18,1);ctx.fill();ctx.stroke();
-   ctx.strokeStyle='#6d8795';ctx.lineWidth=.8;
-   ctx.beginPath();ctx.arc(7,-9,5,0,Math.PI*2);ctx.stroke();
-   ctx.strokeStyle='#b6c8ce';ctx.lineWidth=2;
-   ctx.beginPath();ctx.moveTo(10,-5);ctx.lineTo(14,1);ctx.stroke();
-   ctx.restore();
-  }
-  // Arms and hands, drawn on top of the equipment for a held-in-hand effect.
-  ctx.lineCap='round';ctx.lineJoin='round';
-  if(a.prop==='crossed'){
-   ctx.strokeStyle=a.shirt;ctx.lineWidth=6;
-   ctx.beginPath();ctx.moveTo(-9,-41);ctx.lineTo(7,-32);ctx.stroke();
-   ctx.beginPath();ctx.moveTo(9,-41);ctx.lineTo(-7,-31);ctx.stroke();
-   ctx.strokeStyle=skin;ctx.lineWidth=3;
-   ctx.beginPath();ctx.moveTo(-2,-34);ctx.lineTo(6,-35);ctx.stroke();
-  }else{
-   ctx.strokeStyle=a.shirt;ctx.lineWidth=5.3;
-   ctx.beginPath();ctx.moveTo(-9,-41);ctx.lineTo(-13,-32);ctx.stroke();
-   ctx.beginPath();ctx.moveTo(9,-41);ctx.lineTo(12,-34);ctx.stroke();
-   ctx.strokeStyle=skin;ctx.lineWidth=3.4;
-   ctx.beginPath();ctx.moveTo(-13,-32);ctx.lineTo(-9,-29);ctx.stroke();
-   ctx.beginPath();ctx.moveTo(12,-34);ctx.lineTo(11,-30);ctx.stroke();
-   ctx.fillStyle=skin;
-   ctx.beginPath();ctx.arc(-9,-29,2,0,Math.PI*2);ctx.fill();
-   ctx.beginPath();ctx.arc(11,-30,2,0,Math.PI*2);ctx.fill();
-  }
-  if(a.prop==='stylus'){
-   ctx.strokeStyle='#d7c38d';ctx.lineWidth=1.1;
-   ctx.beginPath();ctx.moveTo(10,-38);ctx.lineTo(17,-48);ctx.stroke();
-  }
-  if(a.prop==='controller'){
-   // Headphones are a restrained cue for the production role.
-   ctx.strokeStyle='#25384a';ctx.lineWidth=2.2;
-   ctx.beginPath();ctx.arc(0,-61,10,-Math.PI*.88,-Math.PI*.12);ctx.stroke();
-   ctx.fillStyle='#263d50';ctx.beginPath();ctx.roundRect(-11,-62,3,7,1.2);ctx.fill();ctx.beginPath();ctx.roundRect(8,-62,3,7,1.2);ctx.fill();
-  }
-  if(a.prop==='phone'){
-   ctx.strokeStyle='#273d50';ctx.lineWidth=2;
-   ctx.beginPath();ctx.moveTo(9,-36);ctx.lineTo(12,-42);ctx.stroke();
-  }
-
-  // Subtle department-colour pin.
-  ctx.fillStyle=a.accent;ctx.beginPath();ctx.arc(0,-24,1.4,0,Math.PI*2);ctx.fill();
   ctx.restore();
  });
 }
