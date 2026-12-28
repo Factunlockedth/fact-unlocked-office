@@ -622,31 +622,17 @@ const officeArt=new Image();
 let officeArtReady=false;
 officeArt.onload=()=>{officeArtReady=true;draw()};
 officeArt.onerror=()=>console.warn('FACT UNLOCKED office artwork could not be loaded');
-officeArt.src='./assets/fact-unlocked-office-labelled.svg?v=20261228i';
+officeArt.src='./assets/assetsfact-unlocked-office-3d.webp.png?v=20261228j';
 const officeHotspots=[
- {id:'strategy',label:'STRATEGY',x:340,y:225,r:100},
- {id:'research',label:'RESEARCH',x:695,y:145,r:105},
- {id:'creative',label:'CREATIVE',x:900,y:155,r:105},
- {id:'production',label:'PRODUCTION',x:1210,y:230,r:110},
- {id:'ceo',label:'CEO',x:1470,y:275,r:100},
- {id:'fact',label:'FACT CHECK',x:485,y:670,r:105},
- {id:'editorial',label:'EDITORIAL',x:950,y:770,r:135},
- {id:'distribution',label:'DISTRIBUTION',x:1355,y:575,r:105}
+ {id:'strategy',label:'STRATEGY',x:337,y:313.5,r:105},
+ {id:'research',label:'RESEARCH',x:659,y:235.5,r:105},
+ {id:'creative',label:'CREATIVE',x:899,y:267.5,r:100},
+ {id:'production',label:'PRODUCTION',x:1213.5,y:336.5,r:118},
+ {id:'ceo',label:'CEO',x:1488,y:371.5,r:65},
+ {id:'fact',label:'FACT CHECK',x:482.5,y:821.5,r:116},
+ {id:'editorial',label:'EDITORIAL',x:895,y:921.5,r:105},
+ {id:'distribution',label:'DISTRIBUTION',x:1345,y:701.5,r:128}
 ];
-const officeAvatars=[
- {id:'strategy',x:340,bottom:280,w:92},
- {id:'research',x:695,bottom:203,w:96},
- {id:'creative',x:900,bottom:213,w:96},
- {id:'production',x:1210,bottom:288,w:96},
- {id:'ceo',x:1470,bottom:333,w:96},
- {id:'fact',x:485,bottom:728,w:96},
- {id:'editorial',x:950,bottom:836,w:110},
- {id:'distribution',x:1355,bottom:633,w:96}
-];
-const officeStaffSheet=new Image();
-let officeStaffSheetReady=false;
-officeStaffSheet.src='';
-
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),stage=document.getElementById('stage');
 const staffAtlas=new Image();let staffAtlasReady=false,hoveredStaffId=null;
 staffAtlas.onload=()=>{staffAtlasReady=true};
@@ -1450,7 +1436,7 @@ function moveCEO(tx,ty){
  ceoState.wait=0;
 }
 function officeView(){
- // Never upscale the office artwork beyond its native 1681 x 936 resolution.
+ // Keep the uploaded 1640 x 1000 office image at native resolution.
  const mobile=stage.clientWidth<=760;
  const fit=Math.min(1,(stage.clientWidth-18)/OFFICE_ART_WIDTH,(stage.clientHeight-22)/OFFICE_ART_HEIGHT);
  const view=fit*scale;
@@ -1509,15 +1495,8 @@ function drawDepartmentTag(item,hovered=false){
  ctx.restore();
 }
 function officeHotspotAt(x,y){
- const avatar=officeAvatars.find(a=>{
-  const h=a.w*1.2;
-  const dx=(x-a.x)/(a.w*.54+7);
-  const dy=(y-(a.bottom-h*.5))/(h*.55+7);
-  return dx*dx+dy*dy<=1;
- });
- if(avatar)return officeHotspots.find(h=>h.id===avatar.id);
  return officeHotspots.find(h=>{
-  const dx=(x-h.x)/h.r,dy=(y-h.y)/(h.r*.72);
+  const dx=(x-h.x)/h.r,dy=(y-h.y)/(h.r*.62);
   return dx*dx+dy*dy<=1;
  });
 }
@@ -1572,6 +1551,7 @@ function draw(t=performance.now()){
  ctx.save();
  ctx.translate(v.ox,v.oy);ctx.scale(v.view,v.view);ctx.translate(camX,camY);
  ctx.drawImage(officeArt,0,0,OFFICE_ART_WIDTH,OFFICE_ART_HEIGHT);
+ officeHotspots.forEach(item=>drawDepartmentTag(item,item.id===hoveredStaffId));
  ctx.restore();
 }
 function animate(t){
