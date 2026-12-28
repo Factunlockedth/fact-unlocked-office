@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1640" height="1000" viewBox="0 0 1640 1000">
+  <title>FACT UNLOCKED Office with Department Labels</title>
+  <desc>Original office artwork with eight clearly labelled department areas.</desc>
+  <defs>
+    <filter id="labelShadow" x="-20%" y="-30%" width="140%" height="170%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="blur"/>
+      <feOffset dy="3" result="offset"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".30"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <style>
+      .pill{fill:#102b38;fill-opacity:.94;stroke:#c9aa6c;stroke-width:2}
+      .dot{fill:#e0bf79}
+      .label{font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:700;fill:#f5f2e9;letter-spacing:.35px}
+    </style>
+  </defs>
+  <image x="0" y="0" width="1640" height="1000" preserveAspectRatio="none" href="assetsfact-unlocked-office-3d.webp.png" xlink:href="assetsfact-unlocked-office-3d.webp.png"/>
+  <!-- Strategy -->
+  <g transform="translate(245 292)" filter="url(#labelShadow)">
+    <rect class="pill" width="184" height="43" rx="12"/>
+    <circle class="dot" cx="19" cy="21.5" r="5"/>
+    <text class="label" x="36" y="29">STRATEGY</text>
+  </g>
+  <!-- Research -->
+  <g transform="translate(570 214)" filter="url(#labelShadow)">
+    <rect class="pill" width="178" height="43" rx="12"/>
+    <circle class="dot" cx="19" cy="21.5" r="5"/>
+    <text class="label" x="36" y="29">RESEARCH</text>
+  </g>
+  <!-- Creative -->
+  <g transform="translate(820 246)" filter="url(#labelShadow)">
+    <rect class="pill" width="158" height="43" rx="12"/>
+    <circle class="dot" cx="19" cy="21.5" r="5"/>
+    <text class="label" x="36" y="29">CREATIVE</text>
+  </g>
+  <!-- Production -->
+  <g transform="translate(1110 315)" filter="url(#labelShadow)">
+    <rect class="pill" width="207" height="43" rx="12"/>
+    <circle class="dot" cx="19" cy="21.5" r="5"/>
+    <text class="label" x="36" y="29">PRODUCTION</text>
+  </g>
+  <!-- CEO -->
+  <g transform="translate(1435 350)" filter="url(#labelShadow)">
+    <rect class="pill" width="106" height="43" rx="12"/>
+    <circle class="dot" cx="19" cy="21.5" r="5"/>
+    <text class="label" x="36" y="29">CEO</text>
+  </g>
+  <!-- Fact Check -->
+  <g transform="translate(380 800)" filter="url(#labelShadow)">
+    <rect class="pill" width="205" height="43" rx="12"/>
+    <circle class="dot" cx="19" cy="21.5" r="5"/>
+    <text class="label" x="36" y="29">FACT CHECK</text>
+  </g>
+  <!-- Editorial -->
+  <g transform="translate(805 900)" filter="url(#labelShadow)">
+    <rect class="pill" width="180" height="43" rx="12"/>
+    <circle class="dot" cx="19" cy="21.5" r="5"/>
+    <text class="label" x="36" y="29">EDITORIAL</text>
+  </g>
+  <!-- Distribution -->
+  <g transform="translate(1230 680)" filter="url(#labelShadow)">
+    <rect class="pill" width="230" height="43" rx="12"/>
+    <circle class="dot" cx="19" cy="21.5" r="5"/>
+    <text class="label" x="36" y="29">DISTRIBUTION</text>
+  </g>
+</svg>
