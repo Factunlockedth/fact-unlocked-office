@@ -508,7 +508,49 @@ canvas#game{image-rendering:auto!important}
  }
 }
 </style>
-</head><body><div id="app">
+<style id="live-work-status">
+#hudbox.status-dashboard{width:min(860px,96%);max-height:90%;display:flex;flex-direction:column}
+#hudbox.status-dashboard #hudcontent{overflow:auto;min-height:0;touch-action:pan-y}
+.status-headline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.status-headline strong{color:#f4d27a;font-size:14px}
+.status-local-note{padding:9px 11px;border:1px solid #806b42;background:#1b2636;border-radius:9px;color:#d9d2c2;font-size:10px;line-height:1.5;margin:8px 0 12px}
+.status-actions{display:flex;gap:7px;flex-wrap:wrap}
+.status-actions button{border:1px solid #667c96;border-radius:8px;background:#203653;color:#f5e7c7;padding:7px 10px;font-size:10px}
+.status-actions button.primary{background:linear-gradient(90deg,#e9c66c,#b28339);color:#172238;border:0;font-weight:800}
+.status-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+.status-kpi{background:#0c1b30;border:1px solid #3d5875;border-radius:10px;padding:9px 10px;min-width:0}
+.status-kpi small{display:block;color:#aebed0;font-size:9px}
+.status-kpi b{display:block;color:#f5d37f;font-size:22px;line-height:1.3}
+.status-section-title{font-size:12px;color:#f3d17c;font-weight:900;margin:13px 0 7px}
+.status-dept-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.status-dept-card{min-width:0;background:linear-gradient(145deg,#142944,#0c192b);border:1px solid #465f7c;border-radius:10px;padding:9px 10px}
+.status-dept-top{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.status-dept-name{font-size:11px;font-weight:800;color:#f3e7c9}
+.status-pill{font-size:9px;white-space:nowrap;padding:3px 7px;border-radius:20px;border:1px solid #71839a;color:#c9d5e4;background:#20334b}
+.status-pill.running{color:#ffe1a0;border-color:#c18a36;background:#47351d}
+.status-pill.completed{color:#a8f0c8;border-color:#328a61;background:#143d31}
+.status-pill.error{color:#ffc0c0;border-color:#a34d4d;background:#4a242b}
+.status-pill.interrupted{color:#ffd6a5;border-color:#a66e39;background:#44301f}
+.status-task{font-size:10px;color:#d5dfeb;line-height:1.45;margin:7px 0 4px;overflow-wrap:anywhere}
+.status-meta{font-size:9px;color:#9fb1c6;line-height:1.45}
+.status-dept-card button{margin-top:7px;border:1px solid #637b98;border-radius:7px;background:#1e3552;color:#f0e5c9;padding:5px 8px;font-size:9px}
+.status-bridge{padding:10px 11px;border:1px solid #526b86;border-radius:10px;background:#10223a}
+.status-bridge-title{display:flex;justify-content:space-between;gap:8px;color:#f3d17c;font-size:11px;font-weight:800}
+.status-bridge-bar{height:8px;border-radius:8px;overflow:hidden;background:#26394f;margin:8px 0}
+.status-bridge-bar i{display:block;height:100%;background:linear-gradient(90deg,#c18a36,#f4d27a);width:0}
+.status-bridge-meta{font-size:10px;color:#bdcada;line-height:1.5}
+.activity-row.status-running i{background:#e6ad45;box-shadow:0 0 7px #e6ad45}
+.activity-row.status-completed i{background:#42d77e}
+.activity-row.status-error i{background:#e56b6b;box-shadow:0 0 7px #e56b6b}
+.activity-row.status-interrupted i{background:#d69a5b}
+.activity-row.status-idle i{background:#71839b;box-shadow:none}
+@media(max-width:620px){
+ #hudbox.status-dashboard{width:100%;max-height:94%;border-radius:13px}
+ .status-summary{gap:5px}.status-kpi{padding:7px}.status-kpi b{font-size:18px}
+ .status-dept-grid{grid-template-columns:1fr}
+ .status-dept-card{padding:8px}
+}
+</style></head><body><div id="app">
 <header id="topbar">
  <div class="identity">
   <div class="avatar-chip">FU</div>
@@ -520,7 +562,7 @@ canvas#game{image-rendering:auto!important}
   <button class="navtab" data-view="projects"><b>▤</b><small>โปรเจกต์</small></button>
   <button class="navtab" data-view="team"><b>♟</b><small>ทีม AI</small></button>
   <button class="navtab" data-view="knowledge"><b>▣</b><small>คลังความรู้</small></button>
-  <button class="navtab" data-view="reports"><b>▥</b><small>รายงาน</small></button>
+  <button class="navtab" data-view="reports"><b>◷</b><small>สถานะงาน</small></button>
   <button class="navtab" data-view="settings"><b>⚙</b><small>ตั้งค่า</small></button>
  </nav>
  <div class="resourcebox"><span>⚡ 120/120</span><span>◉ 3,560</span><span>💎 240</span></div>
@@ -551,10 +593,8 @@ canvas#game{image-rendering:auto!important}
   <div class="mission-progress"><div><b>ทีม AI ทั้งหมด</b><strong>8 แผนก</strong></div><span><i></i></span></div>
  </section>
  <section id="activity-panel" class="hud-card">
-  <div class="hud-title">AI TEAM ACTIVITY <span>8 แผนก</span></div>
-  <div class="activity-row"><i></i><span><b>Research AI</b> พร้อมรับคำสั่งวิจัย</span></div>
-  <div class="activity-row"><i></i><span><b>Fact Check AI</b> พร้อมตรวจสอบข้อมูล</span></div>
-  <div class="activity-row"><i></i><span><b>Creative AI</b> พร้อมสร้าง Storyboard</span></div>
+  <div class="hud-title">AI TEAM ACTIVITY <span>สถานะล่าสุด · อุปกรณ์นี้</span></div>
+  <div id="team-activity-list"><div class="activity-row status-idle"><i></i><span>ยังไม่มีประวัติการทำงานจากหน้านี้</span></div></div>
  </section>
  <section id="minimap-panel" class="hud-card">
   <div class="hud-title">แผนผังสำนักงาน <span>HQ MAP</span></div>
@@ -1560,6 +1600,126 @@ function animate(t){
 }
 function openPanel(s){selected=s;document.getElementById('ptitle').textContent=s.name;document.getElementById('pdesc').textContent=s.role+' — '+s.desc;let items=document.getElementById('pitems');items.innerHTML='';['ตรวจสถานะงาน','ดูภารกิจประจำแผนก','ส่งข้อความถึง '+s.name].forEach((v,i)=>{let d=document.createElement('div');d.className='item';d.innerHTML='<span>'+v+'</span><span class="tag">'+(i===0?'พร้อมใช้งาน':'พร้อมใช้งาน')+'</span>';items.appendChild(d)});document.getElementById('paction').textContent='เริ่มสนทนา';document.getElementById('paction').onclick=()=>openChat(s);document.getElementById('panelbg').style.display='flex'}
 function openChat(s){selected=s;document.getElementById('panelbg').style.display='none';document.getElementById('chatname').textContent=s.name;const log=document.getElementById('chatlog');log.innerHTML='';addBubble('ai','สวัสดีครับ ผมคือ '+s.name+' ('+s.role+')\nเชื่อมต่อ AI Backend แล้ว พิมพ์คำสั่งเพื่อเริ่มสนทนาได้เลยครับ');document.getElementById('chatstate').textContent='';document.getElementById('chatbg').style.display='flex';document.getElementById('chatinput').focus()}
+const OFFICE_ACTIVITY_KEY='factUnlockedOfficeActivityV1';
+const OFFICE_DEPARTMENTS=[
+  {id:'strategy',name:'Strategy AI',role:'วางแผนหัวข้อและทิศทางช่อง'},
+  {id:'research',name:'Research AI',role:'ค้นคว้าข้อมูลและหลักฐาน'},
+  {id:'fact',name:'Fact Check AI',role:'ตรวจสอบข้อเท็จจริง'},
+  {id:'editorial',name:'Editorial AI',role:'เขียนบทและเรียบเรียง'},
+  {id:'creative',name:'Creative AI',role:'ออกแบบ Storyboard และ Prompt'},
+  {id:'production',name:'Production AI',role:'ผลิตและตรวจคุณภาพ'},
+  {id:'distribution',name:'Distribution AI',role:'เตรียมชุดเผยแพร่'},
+  {id:'ceo',name:'CEO AI',role:'อนุมัติและกำกับงาน'}
+];
+function officeReadActivity(){
+  let saved={};
+  try{saved=JSON.parse(localStorage.getItem(OFFICE_ACTIVITY_KEY)||'{}')||{}}catch(e){}
+  const result={};
+  OFFICE_DEPARTMENTS.forEach(function(dept){
+    const item=Object.assign({state:'idle',task:'',detail:'',startedAt:null,finishedAt:null,updatedAt:null},saved[dept.id]||{});
+    if(item.state==='running'&&item.startedAt&&Date.now()-item.startedAt>15*60*1000){
+      item.state='interrupted';item.detail='ไม่มีการยืนยันผลภายใน 15 นาที';
+    }
+    result[dept.id]=item;
+  });
+  return result;
+}
+function officeSaveActivity(data){
+  try{localStorage.setItem(OFFICE_ACTIVITY_KEY,JSON.stringify(data))}catch(e){console.warn('Office activity could not be saved',e)}
+}
+function setDepartmentActivity(id,patchData){
+  const data=officeReadActivity();
+  if(!data[id])return;
+  data[id]=Object.assign({},data[id],patchData,{updatedAt:Date.now()});
+  officeSaveActivity(data);
+  refreshTeamActivity();
+  const hud=document.getElementById('hudbg');
+  if(hud&&hud.style.display==='flex'&&document.getElementById('hudtitle').textContent==='สถานะการทำงาน'){
+    refreshStatusDashboard();
+  }
+}
+function officeEscape(value){
+  return String(value==null?'':value).replace(/[&<>"']/g,function(ch){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
+  });
+}
+function officeTime(value){
+  if(!value)return 'ยังไม่มีข้อมูลเวลา';
+  return new Date(value).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'});
+}
+function officeRelativeTime(value){
+  if(!value)return 'ยังไม่เคยใช้งานผ่านออฟฟิศนี้';
+  const seconds=Math.max(0,Math.floor((Date.now()-value)/1000));
+  if(seconds<60)return 'เมื่อครู่นี้';
+  if(seconds<3600)return Math.floor(seconds/60)+' นาทีที่แล้ว';
+  if(seconds<86400)return Math.floor(seconds/3600)+' ชั่วโมงที่แล้ว';
+  return officeTime(value);
+}
+function officeStateLabel(state){
+  return ({running:'กำลังประมวลผล',completed:'ตอบกลับล่าสุดแล้ว',error:'เกิดข้อผิดพลาด',interrupted:'ไม่ทราบผลล่าสุด',idle:'ยังไม่มีประวัติ'})[state]||'ยังไม่มีประวัติ';
+}
+function refreshTeamActivity(){
+  const root=document.getElementById('team-activity-list');if(!root)return;
+  const data=officeReadActivity();
+  const rows=OFFICE_DEPARTMENTS.map(function(dept){
+    return Object.assign({},dept,data[dept.id]);
+  }).filter(x=>x.updatedAt).sort(function(a,b){
+    if(a.state==='running'&&b.state!=='running')return -1;
+    if(b.state==='running'&&a.state!=='running')return 1;
+    return (b.updatedAt||0)-(a.updatedAt||0);
+  }).slice(0,4);
+  if(!rows.length){
+    root.innerHTML='<div class="activity-row status-idle"><i></i><span>ยังไม่มีคำสั่งที่ส่งผ่านออฟฟิศนี้</span></div>';
+    return;
+  }
+  root.innerHTML=rows.map(function(item){
+    return '<div class="activity-row status-'+officeEscape(item.state)+'" title="'+officeEscape(item.detail)+'"><i></i><span><b>'+officeEscape(item.name)+'</b> '+officeEscape(officeStateLabel(item.state))+' · '+officeEscape(officeRelativeTime(item.updatedAt))+'</span></div>';
+  }).join('');
+}
+function renderStatusDashboard(){
+  const data=officeReadActivity();
+  const values=OFFICE_DEPARTMENTS.map(function(dept){return Object.assign({},dept,data[dept.id])});
+  const running=values.filter(x=>x.state==='running').length;
+  const completed=values.filter(x=>x.state==='completed').length;
+  const errors=values.filter(x=>x.state==='error'||x.state==='interrupted').length;
+  const total=Array.isArray(bridgeScenes)?bridgeScenes.length:0;
+  const created=Array.isArray(bridgeScenes)?bridgeScenes.filter(x=>x.status==='created'||x.status==='qc').length:0;
+  const qc=Array.isArray(bridgeScenes)?bridgeScenes.filter(x=>x.status==='qc').length:0;
+  const pending=Array.isArray(bridgeScenes)?bridgeScenes.filter(x=>x.status==='pending'||x.status==='generating'||x.status==='revise').length:0;
+  const pct=total?Math.round(created/total*100):0;
+  const rows=values.map(function(item){
+    const task=item.task?officeEscape(item.task):'ยังไม่มีคำสั่งที่บันทึกจากหน้าออฟฟิศนี้';
+    const detail=item.detail?officeEscape(item.detail):item.role;
+    return '<article class="status-dept-card"><div class="status-dept-top"><span class="status-dept-name">'+officeEscape(item.name)+'</span><span class="status-pill '+officeEscape(item.state)+'">'+officeStateLabel(item.state)+'</span></div><div class="status-task">'+task+'</div><div class="status-meta">'+detail+'<br>อัปเดต: '+officeRelativeTime(item.updatedAt)+(item.updatedAt?' · '+officeTime(item.updatedAt):'')+'</div><button data-chat-id="'+item.id+'">เปิดห้องแชตแผนกนี้</button></article>';
+  }).join('');
+  return '<div id="status-dashboard-content">'+
+    '<div class="status-headline"><strong>ภาพรวมการทำงานของทีม AI</strong><div class="status-actions"><button data-status-refresh>↻ รีเฟรช</button><button class="primary" data-open-bridge>เปิด Production Bridge</button></div></div>'+
+    '<div class="status-local-note">สถานะนี้บันทึกจากกิจกรรมจริงที่เกิดผ่านหน้าออฟฟิศในเบราว์เซอร์นี้ เช่น การส่งคำสั่งให้ AI และการอัปเดตฉากใน Production Bridge · ยังไม่ใช่ฐานข้อมูลกลาง และยังไม่ดึงสถานะ Scheduled Tasks ของ ChatGPT หรือการทำงานใน Meta AI/แพลตฟอร์มที่เปิดแยกกัน</div>'+
+    '<div class="status-summary"><div class="status-kpi"><small>กำลังประมวลผล</small><b>'+running+'</b></div><div class="status-kpi"><small>ตอบกลับล่าสุดแล้ว</small><b>'+completed+'</b></div><div class="status-kpi"><small>ต้องตรวจสอบ</small><b>'+errors+'</b></div></div>'+
+    '<div class="status-section-title">สถานะรายแผนก · 8 ทีม</div><div class="status-dept-grid">'+rows+'</div>'+
+    '<div class="status-section-title">ความคืบหน้าใน Production Bridge</div><div class="status-bridge"><div class="status-bridge-title"><span>'+officeEscape(document.getElementById('bridge-project')?.value||'FACT UNLOCKED')+'</span><span>'+created+'/'+total+' ฉากพร้อมใช้งาน</span></div><div class="status-bridge-bar"><i style="width:'+pct+'%"></i></div><div class="status-bridge-meta">ฉากทั้งหมด '+total+' · สร้างแล้ว '+created+' · ผ่าน QC '+qc+' · รอดำเนินการ/แก้ไข '+pending+'<br>หมายเหตุ: ระบบนับจากสถานะฉากที่ผู้ใช้บันทึกใน Bridge ไม่ได้ตรวจว่า Meta AI สร้างวิดีโอสำเร็จจริงโดยอัตโนมัติ</div></div>'+
+    '<div class="status-local-note">สิ่งที่ยังไม่แสดงในแดชบอร์ด: งาน RESEARCH AUTO WORKFLOW ที่รันใน ChatGPT, การสร้างวิดีโอภายใน Meta AI, การอัปโหลดและตั้งเวลาโพสต์จริง และการทำงานจากอุปกรณ์อื่น · ต้องเชื่อมต่อฐานข้อมูลกลาง/ระบบภายนอกก่อนจึงจะติดตามรวมได้</div>'+
+  '</div>';
+}
+function bindStatusDashboardActions(container){
+  container.querySelectorAll('[data-chat-id]').forEach(function(btn){
+    btn.onclick=function(){const dept=staff.find(x=>x.id===btn.dataset.chatId);if(dept){closeHud();openChat(dept)}};
+  });
+  const refresh=container.querySelector('[data-status-refresh]');
+  if(refresh)refresh.onclick=refreshStatusDashboard;
+  const bridge=container.querySelector('[data-open-bridge]');
+  if(bridge)bridge.onclick=function(){closeHud();document.getElementById('bridgebg').style.display='flex';bridgeLoad();bridgeRender()};
+}
+function refreshStatusDashboard(){
+  const content=document.getElementById('hudcontent');if(!content)return;
+  content.innerHTML=renderStatusDashboard();
+  bindStatusDashboardActions(content);
+}
+function openStatusDashboard(){
+  openHud('สถานะการทำงาน',renderStatusDashboard());
+  document.getElementById('hudbox').classList.add('status-dashboard');
+  bindStatusDashboardActions(document.getElementById('hudcontent'));
+}
 function addBubble(who,msg){const log=document.getElementById('chatlog');const b=document.createElement('div');b.className='bubble '+who;b.textContent=msg;log.appendChild(b);log.scrollTop=log.scrollHeight}
 const historyByDept={};
 let chatSending=false;
@@ -1579,6 +1739,7 @@ async function sendChatMessage(){
   send.disabled=true;
   send.textContent='กำลังส่ง';
   state.textContent='กำลังเชื่อมต่อ AI ของ '+selected.name+' ...';
+  setDepartmentActivity(dept,{state:'running',task:msg.slice(0,110),startedAt:Date.now(),finishedAt:null,detail:'กำลังรอ AI ประมวลผล'});
   const history=historyByDept[dept]||[];
   try{
     const response=await fetch(API_BASE+'/chat',{
@@ -1597,10 +1758,12 @@ async function sendChatMessage(){
     history.push({role:'user',content:msg},{role:'assistant',content:reply});
     historyByDept[dept]=history.slice(-8);
     state.textContent='ตอบกลับแล้ว · '+(data.model||'Workers AI');
+    setDepartmentActivity(dept,{state:'completed',finishedAt:Date.now(),detail:'AI ตอบกลับสำเร็จ · '+(data.model||'Workers AI')});
   }catch(error){
     console.error('FACT UNLOCKED chat error:',error);
     addBubble('ai','ส่งข้อความไม่สำเร็จ: '+String(error.message||error));
     state.textContent='เชื่อมต่อไม่สำเร็จ · ดูรายละเอียดในข้อความนี้';
+    setDepartmentActivity(dept,{state:'error',finishedAt:Date.now(),detail:String(error.message||error).slice(0,180)});
   }finally{
     chatSending=false;
     send.disabled=false;
@@ -1785,6 +1948,7 @@ document.getElementById('bridge-generate').addEventListener('click',async functi
   if(!source){bridgeStatus('กรุณาวาง Script หรือ Storyboard ก่อน');return}
   if(source.length>12000){bridgeStatus('ข้อความยาว '+source.length.toLocaleString('th-TH')+' ตัวอักษร · Bridge รองรับสูงสุด 12,000 ตัวอักษร กรุณาวางเฉพาะ Storyboard ที่จำเป็น');return}
   const button=this;button.disabled=true;button.textContent='กำลังสร้าง Prompt...';bridgeStatus('Creative AI กำลังแปลง Storyboard เป็น Prompt รายฉาก');
+  setDepartmentActivity('creative',{state:'running',task:'สร้าง Unified Video + Voice Prompt',startedAt:Date.now(),finishedAt:null,detail:'กำลังแปลง Storyboard เป็น Prompt รายฉาก'});
   const project=document.getElementById('bridge-project').value.trim()||'FACT UNLOCKED';
   const format=document.getElementById('bridge-format').value;
   const duration=document.getElementById('bridge-duration').value.trim()||'60–90 วินาที';
@@ -1824,7 +1988,8 @@ ${source}`;
     bridgeScenes=bridgeParseText(reply);
     bridgeRender();
     bridgeStatus('Creative AI สร้าง Prompt แล้ว '+bridgeScenes.length+' ฉาก · ตรวจและแก้ไขแต่ละฉากก่อนนำไปใช้');
-  }catch(error){console.error(error);bridgeStatus('สร้าง Prompt ไม่สำเร็จ: '+String(error.message||error))}
+    setDepartmentActivity('creative',{state:'completed',finishedAt:Date.now(),detail:'สร้าง Prompt แล้ว '+bridgeScenes.length+' ฉาก'});
+  }catch(error){console.error(error);bridgeStatus('สร้าง Prompt ไม่สำเร็จ: '+String(error.message||error));setDepartmentActivity('creative',{state:'error',finishedAt:Date.now(),detail:String(error.message||error).slice(0,180)})}
   finally{button.disabled=false;button.textContent='สร้าง Prompt แยกฉากด้วย Creative AI'}
 });
 document.getElementById('bridge-add-voice').addEventListener('click',async function(){
@@ -1835,6 +2000,7 @@ document.getElementById('bridge-add-voice').addEventListener('click',async funct
   button.disabled=true;
   button.textContent='กำลังเติมเสียง...';
   bridgeStatus('Creative AI กำลังเขียนบทพูดและเสียงประกอบ โดยคง Prompt ภาพเดิมไว้');
+  setDepartmentActivity('editorial',{state:'running',task:'เติมบทพูดและทิศทางเสียงให้ฉาก',startedAt:Date.now(),finishedAt:null,detail:'กำลังเขียนเสียงบรรยายให้ฉากเดิม'});
   const project=document.getElementById('bridge-project').value.trim()||'FACT UNLOCKED';
   const voiceProfile=document.getElementById('bridge-voice-profile').value.trim();
   const sceneContext=bridgeScenes.map(function(scene,index){
@@ -1899,9 +2065,11 @@ ${sceneContext}`;
     });
     bridgeRender();
     bridgeStatus('เติมเสียงบรรยายครบ '+bridgeScenes.length+' ฉากแล้ว · Prompt ภาพ สถานะ QC และบันทึกไฟล์เดิมยังคงอยู่');
+    setDepartmentActivity('editorial',{state:'completed',finishedAt:Date.now(),detail:'เติมเสียงบรรยายครบ '+bridgeScenes.length+' ฉาก'});
   }catch(error){
     console.error(error);
     bridgeStatus('เติมเสียงบรรยายไม่สำเร็จ: '+String(error.message||error));
+    setDepartmentActivity('editorial',{state:'error',finishedAt:Date.now(),detail:String(error.message||error).slice(0,180)});
   }finally{
     button.disabled=false;
     button.textContent='เติมเสียงบรรยายให้ฉากเดิม';
@@ -1923,7 +2091,10 @@ document.getElementById('bridge-scenes').addEventListener('input',function(e){
 document.getElementById('bridge-scenes').addEventListener('change',function(e){
   const card=e.target.closest('.bridge-card');if(!card)return;
   const index=Number(card.dataset.index),field=e.target.dataset.field;
-  if(field&&bridgeScenes[index]){bridgeScenes[index][field]=e.target.value;bridgeUpdateStats();bridgeSave()}
+  if(field&&bridgeScenes[index]){
+    bridgeScenes[index][field]=e.target.value;bridgeUpdateStats();bridgeSave();
+    if(field==='status')setDepartmentActivity('production',{state:'completed',task:'อัปเดตสถานะฉาก '+String(index+1).padStart(2,'0'),finishedAt:Date.now(),detail:'บันทึกสถานะฉากเป็น '+e.target.value+' ใน Production Bridge'});
+  }
 });
 function bridgeBuildUnifiedPrompt(scene){
   const voiceProfile=document.getElementById('bridge-voice-profile').value.trim();
@@ -2020,7 +2191,9 @@ canvas.addEventListener('pointercancel',()=>{drag=null});
 
 function openHud(title,html){
  const bg=document.getElementById('hudbg');document.getElementById('hudtitle').textContent=title;
- const content=document.getElementById('hudcontent');content.innerHTML=html;bg.style.display='flex';
+ const content=document.getElementById('hudcontent');content.innerHTML=html;
+ document.getElementById('hudbox').classList.toggle('status-dashboard',title==='สถานะการทำงาน');
+ bg.style.display='flex';
  content.querySelectorAll('[data-chat-id]').forEach(btn=>btn.onclick=()=>{const n=staff.find(x=>x.id===btn.dataset.chatId);if(n){bg.style.display='none';openChat(n)}});
 }
 function closeHud(){document.getElementById('hudbg').style.display='none'}
@@ -2030,13 +2203,14 @@ const viewContent={
  projects:['โปรเจกต์ CONTENT STUDIO','<p>จัดการงานสารคดีตั้งแต่เลือกหัวข้อจนถึงเตรียมเผยแพร่</p><button class="hud-action" id="open-bridge"><b>META AI PRODUCTION BRIDGE</b><br>เปิดพื้นที่ทำ Prompt แยกฉากและติดตามสถานะคลิป</button><p class="hud-muted">การสร้างวิดีโอใน Meta AI ยังเป็นขั้นตอนที่ผู้ใช้คัดลอก Prompt ไปดำเนินการเอง</p>'],
  team:['ทีมงาน AI','<p>ทีมหลัก 8 แผนก เลือกพนักงานเพื่อเริ่มสนทนาโดยตรง</p>'+staff.filter(n=>!n.virtual).map(n=>'<button class="hud-action" data-chat-id="'+n.id+'"><b>'+n.name+'</b><br>'+n.role+'</button>').join('')],
  knowledge:['คลังความรู้','<p>Research รวบรวมข้อมูลต้นทาง ส่วน Fact Check ตรวจสอบคำกล่าวอ้างและระดับความน่าเชื่อถือ</p><p class="hud-muted">พื้นที่นี้เป็นทางลัดไปยังทีมงาน ยังไม่ได้เป็นฐานเอกสารที่ซิงก์ไฟล์อัตโนมัติ</p><button class="hud-action" data-chat-id="research">คุยกับ Research AI</button><button class="hud-action" data-chat-id="fact">คุยกับ Fact Check AI</button>'],
- reports:['รายงานและ Analytics','<p>Analytics AI เป็นผู้ช่วยวิเคราะห์ผลสำหรับเมนูรายงาน ไม่ใช่แผนกแยกในผังสำนักงานใหญ่</p><p class="hud-muted">รายงานจริงจะแสดงเมื่อเชื่อมข้อมูลแพลตฟอร์มและระบบวิเคราะห์เรียบร้อย</p><button class="hud-action" data-chat-id="analytics">คุยกับ Analytics AI</button>'],
+ reports:['สถานะการทำงาน',renderStatusDashboard()],
  settings:['การใช้งานสำนักงาน','<p>แตะป้ายชื่อหรือพื้นที่ของแต่ละแผนกเพื่อเปิดแชต · ลากภาพเพื่อเลื่อนมุมมอง · ใช้ปุ่ม + / − เพื่อซูม และ ⌖ เพื่อจัดภาพใหม่</p><p class="hud-muted">บน iPhone สามารถลากฉากเพื่อเลื่อนมุมกล้องได้</p>']
 };
 document.querySelectorAll('#mainnav [data-view]').forEach(btn=>btn.addEventListener('click',()=>{
  document.querySelectorAll('#mainnav [data-view]').forEach(x=>x.classList.toggle('active',x===btn));
  const view=btn.dataset.view;
  if(view==='home'){closeHud();camX=camY=0;scale=1;document.getElementById('zoomlevel').textContent='100%';draw();return}
+ if(view==='reports'){openStatusDashboard();return}
  const c=viewContent[view];if(c)openHud(c[0],c[1]);
  if(view==='projects'){const b=document.getElementById('open-bridge');if(b)b.onclick=()=>{closeHud();document.getElementById('bridgebg').style.display='flex'}}
 }));
@@ -2051,6 +2225,7 @@ const railContent={
  tools:['เครื่องมือสร้างคอนเทนต์','<p>เปิด Meta AI Production Bridge เพื่อแยก Prompt รายฉากและติดตามสถานะการผลิต</p><button class="hud-action" id="open-bridge"><b>META AI BRIDGE</b><br>เปิดเครื่องมือ</button>']
 };
 document.querySelectorAll('#left-rail [data-rail]').forEach(btn=>btn.addEventListener('click',()=>{
+ if(btn.dataset.rail==='analytics'){openStatusDashboard();return}
  const c=railContent[btn.dataset.rail];if(!c)return;openHud(c[0],c[1]);
  const b=document.getElementById('open-bridge');if(b)b.onclick=()=>{closeHud();document.getElementById('bridgebg').style.display='flex'};
 }));
@@ -2066,6 +2241,14 @@ document.getElementById('explore').onclick=()=>{
 document.getElementById('close').onclick=()=>document.getElementById('panelbg').style.display='none';document.getElementById('panelbg').addEventListener('click',e=>{if(e.target.id==='panelbg')e.currentTarget.style.display='none'});
 document.getElementById('zoomin').onclick=()=>{scale=Math.min(1.6,scale+.1);document.getElementById('zoomlevel').textContent=Math.round(scale*100)+'%';draw()};document.getElementById('zoomout').onclick=()=>{scale=Math.max(.65,scale-.1);document.getElementById('zoomlevel').textContent=Math.round(scale*100)+'%';draw()};document.getElementById('center').onclick=()=>{camX=camY=0;scale=1;document.getElementById('zoomlevel').textContent='100%';draw()};
 document.getElementById('meeting').onclick=()=>openChat(ceoData);
-window.addEventListener('resize',resize);resize();requestAnimationFrame(animate);
+window.addEventListener('resize',resize);resize();refreshTeamActivity();
+window.addEventListener('storage',function(e){if(e.key===OFFICE_ACTIVITY_KEY){refreshTeamActivity();const title=document.getElementById('hudtitle');if(title&&title.textContent==='สถานะการทำงาน')refreshStatusDashboard()}});
+setInterval(function(){
+  refreshTeamActivity();
+  const hud=document.getElementById('hudbg');
+  const title=document.getElementById('hudtitle');
+  if(hud&&hud.style.display==='flex'&&title&&title.textContent==='สถานะการทำงาน')refreshStatusDashboard();
+},5000);
+requestAnimationFrame(animate);
 })();
 </script></body></html>
