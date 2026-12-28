@@ -550,6 +550,34 @@ canvas#game{image-rendering:auto!important}
  .status-dept-grid{grid-template-columns:1fr}
  .status-dept-card{padding:8px}
 }
+</style><style id="department-workflow">
+.workflow-card{margin:10px 0 14px;padding:12px;border:1px solid #a98b5b;border-radius:12px;background:linear-gradient(145deg,#172b43,#0b1829);box-shadow:0 8px 22px #0005}
+.workflow-card h3{margin:0 0 5px;color:#f3d17c;font-size:14px}
+.workflow-intro,.workflow-note{font-size:10px;line-height:1.55;color:#c1cede}
+.workflow-field{display:flex;flex-direction:column;gap:5px;margin:9px 0}
+.workflow-field label{font-size:10px;color:#e7ce95}
+.workflow-field input,.workflow-field textarea{width:100%;min-width:0;border:1px solid #556d88;border-radius:8px;background:#081629;color:#f4f6fb;padding:9px;font:inherit;font-size:11px;line-height:1.5}
+.workflow-field textarea{min-height:75px;resize:vertical;touch-action:pan-y}
+.workflow-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.workflow-actions button{border:1px solid #637b98;border-radius:8px;background:#203653;color:#f6e8c8;padding:8px 10px;font-size:10px;font-weight:700}
+.workflow-actions button.primary{background:linear-gradient(90deg,#e9c66c,#b28339);color:#172238;border:0}
+.workflow-actions button:disabled{opacity:.5}
+.workflow-current{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0}
+.workflow-current strong{color:#f4d27a;font-size:12px}
+.workflow-timeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.workflow-step{background:#0b1a2d;border:1px solid #3c5672;border-radius:8px;padding:7px;min-width:0}
+.workflow-step b{display:block;font-size:9px;color:#edf0f5;line-height:1.35}
+.workflow-step small{display:block;font-size:8px;color:#b7c6d6;margin-top:4px}
+.workflow-step.running{border-color:#d49c3d;background:#3b2d18}
+.workflow-step.completed{border-color:#328a61;background:#133629}
+.workflow-step.blocked{border-color:#b85c5c;background:#402126}
+.workflow-result{margin:8px 0;border:1px solid #425a75;border-radius:8px;background:#0a1728}
+.workflow-result summary{padding:8px 10px;color:#e9d49e;font-size:10px;cursor:pointer}
+.workflow-result pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;padding:0 10px 10px;margin:0;color:#d3deeb;font:10px/1.55 system-ui}
+.workflow-gate{margin:10px 0;padding:10px;border:1px solid #b58c46;border-radius:9px;background:#302719;color:#f4e5c3}
+.workflow-gate strong{display:block;color:#f5d27c;font-size:11px;margin-bottom:4px}
+.workflow-gate p{margin:0;font-size:10px;line-height:1.5}
+@media(max-width:620px){.workflow-timeline{grid-template-columns:repeat(2,minmax(0,1fr))}.workflow-card{padding:9px}}
 </style></head><body><div id="app">
 <header id="topbar">
  <div class="identity">
@@ -1525,7 +1553,15 @@ function drawDepartmentTag(item,hovered=false){
  ctx.lineWidth=hovered?3:1.5;
  ctx.beginPath();ctx.roundRect(left,top,w,h,11);ctx.fill();ctx.stroke();
  ctx.shadowBlur=0;
- ctx.fillStyle='#d8bd80';ctx.beginPath();ctx.arc(left+17,y,4.9,0,Math.PI*2);ctx.fill();
+ const deptState=officeStatusDots&&officeStatusDots[item.id]?officeStatusDots[item.id].state:'idle';
+ const dotColors={idle:'#9aa9b8',waiting:'#d9aa4e',running:'#43b8ef',completed:'#43d18b',error:'#ef6868',blocked:'#ef6868',interrupted:'#d99459',external:'#d9aa4e'};
+ const dotColor=dotColors[deptState]||dotColors.idle;
+ if(deptState==='running'){
+  ctx.shadowColor=dotColor;ctx.shadowBlur=10+Math.sin(Date.now()/170)*4;
+  ctx.fillStyle=dotColor;ctx.beginPath();ctx.arc(left+17,y,7,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+ }
+ ctx.fillStyle=dotColor;ctx.beginPath();ctx.arc(left+17,y,4.9,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(left+17,y,6.3,0,Math.PI*2);ctx.stroke();
  ctx.fillStyle='#f3f1e9';ctx.textAlign='center';ctx.textBaseline='middle';
  ctx.fillText(label,x+9,y,w-31);
  if(hovered){
@@ -1632,6 +1668,7 @@ const OFFICE_DEPARTMENTS=[
   {id:'distribution',name:'Distribution AI',role:'เตรียมชุดเผยแพร่'},
   {id:'ceo',name:'CEO AI',role:'อนุมัติและกำกับงาน'}
 ];
+let officeStatusDots={};
 function officeReadActivity(){
   let saved={};
   try{saved=JSON.parse(localStorage.getItem(OFFICE_ACTIVITY_KEY)||'{}')||{}}catch(e){}
@@ -1677,11 +1714,12 @@ function officeRelativeTime(value){
   return officeTime(value);
 }
 function officeStateLabel(state){
-  return ({running:'กำลังประมวลผล',completed:'ตอบกลับล่าสุดแล้ว',error:'เกิดข้อผิดพลาด',interrupted:'ไม่ทราบผลล่าสุด',idle:'ยังไม่มีประวัติ'})[state]||'ยังไม่มีประวัติ';
+  return ({running:'กำลังประมวลผล',waiting:'รอรับงาน',external:'รอดำเนินการใน Meta AI',completed:'เสร็จแล้ว',error:'เกิดข้อผิดพลาด',blocked:'ติดเงื่อนไข',interrupted:'หยุดกลางทาง',idle:'ยังไม่มีประวัติ'})[state]||'ยังไม่มีประวัติ';
 }
 function refreshTeamActivity(){
-  const root=document.getElementById('team-activity-list');if(!root)return;
   const data=officeReadActivity();
+  officeStatusDots=data;
+  const root=document.getElementById('team-activity-list');if(!root)return;
   const rows=OFFICE_DEPARTMENTS.map(function(dept){
     return Object.assign({},dept,data[dept.id]);
   }).filter(x=>x.updatedAt).sort(function(a,b){
@@ -1696,6 +1734,295 @@ function refreshTeamActivity(){
   root.innerHTML=rows.map(function(item){
     return '<div class="activity-row status-'+officeEscape(item.state)+'" title="'+officeEscape(item.detail)+'"><i></i><span><b>'+officeEscape(item.name)+'</b> '+officeEscape(officeStateLabel(item.state))+' · '+officeEscape(officeRelativeTime(item.updatedAt))+'</span></div>';
   }).join('');
+}
+const WORKFLOW_KEY='factUnlockedDepartmentWorkflowV1';
+const WORKFLOW_DEPARTMENTS=[
+ {id:'strategy',name:'Strategy'},
+ {id:'research',name:'Research'},
+ {id:'fact',name:'Fact Check'},
+ {id:'ceo',name:'CEO Approval'},
+ {id:'editorial',name:'Editorial'},
+ {id:'creative',name:'Creative'},
+ {id:'production',name:'Production'},
+ {id:'distribution',name:'Distribution'}
+];
+function workflowRead(){
+ try{
+  const data=JSON.parse(localStorage.getItem(WORKFLOW_KEY)||'{}');
+  return data&&typeof data==='object'?data:{};
+ }catch(e){return {}}
+}
+function workflowCurrent(){return workflowRead().current||null}
+function workflowSave(job){
+ const data=workflowRead();data.current=job||null;data.updatedAt=Date.now();
+ try{localStorage.setItem(WORKFLOW_KEY,JSON.stringify(data))}catch(e){console.warn('Workflow save failed',e)}
+}
+function workflowStageName(id){
+ const item=WORKFLOW_DEPARTMENTS.find(x=>x.id===id);
+ return item?item.name:id;
+}
+function workflowSetDept(job,id,state,task,detail){
+ job.departmentStates=job.departmentStates||{};
+ job.departmentStates[id]={state:state,task:task||job.topic,detail:detail||'',updatedAt:Date.now()};
+ workflowSave(job);
+ setDepartmentActivity(id,{state:state,task:task||job.topic,detail:detail||'',updatedAt:Date.now(),finishedAt:state==='completed'?Date.now():null});
+}
+function workflowInitialStates(job){
+ WORKFLOW_DEPARTMENTS.forEach(function(d){
+  workflowSetDept(job,d.id,'waiting',job.topic,'รอขั้นตอนก่อนหน้า');
+ });
+}
+function workflowPhaseLabel(phase){
+ return ({
+  strategy:'Strategy กำลังวางแผน',
+  research:'Research กำลังจัดทำ Research Brief',
+  awaiting_evidence:'รอข้อมูลและแหล่งอ้างอิงจากเจ้าของ',
+  factcheck:'Fact Check กำลังตรวจสอบ',
+  factcheck_hold:'Fact Check ยังไม่ผ่าน · ต้องเพิ่มหลักฐาน',
+  awaiting_ceo:'รอ CEO อนุมัติ',
+  editorial:'Editorial กำลังเขียนบท',
+  creative:'Creative กำลังสร้าง Prompt',
+  awaiting_meta:'รอนำ Prompt ไปสร้างวิดีโอใน Meta AI',
+  awaiting_production:'รอส่งผลตรวจคลิปให้ Production',
+  production:'Production กำลังตรวจ QC',
+  distribution:'Distribution กำลังเตรียมชุดเผยแพร่',
+  completed:'เสร็จสิ้น · พร้อมให้เจ้าของตรวจรอบสุดท้าย',
+  interrupted:'งานหยุดกลางทาง · กดทำขั้นตอนเดิมต่อได้'
+ })[phase]||'รอเริ่มงาน';
+}
+function workflowPrompt(dept,job){
+ const strategy=String(job.outputs.strategy||'').slice(0,5200);
+ const research=String(job.outputs.research||'').slice(0,6500);
+ const fact=String(job.outputs.fact||'').slice(0,5000);
+ const editorial=String(job.outputs.editorial||'').slice(0,6500);
+ const creative=String(job.outputs.creative||'').slice(0,9000);
+ const sources=String(job.sources||'').slice(0,5500);
+ const base='PROJECT: FACT UNLOCKED\nTOPIC / TASK: '+job.topic+'\nOWNER INSTRUCTIONS: '+(job.instruction||'ทำเป็นคลิปสั้น FACT UNLOCKED แนวสารคดี 9:16')+'\nOWNER-SUPPLIED SOURCES / EVIDENCE:\n'+(sources||'[ยังไม่ได้แนบหลักฐาน]')+'\n';
+ if(dept==='strategy')return base+
+ 'ROLE: Strategy AI. ทำ Strategic Brief สำหรับงานนี้ ระบุกลุ่มผู้ชม คำสัญญาของเรื่อง มุมเล่าที่มีหลักฐานรองรับ ขอบเขต และรูปแบบส่งมอบ 1 ชุดสำหรับการผลิตล่วงหน้า ห้ามเพิ่มข้อเท็จจริงที่ไม่มีในข้อมูลตั้งต้น\nDELIVERABLE: STRATEGIC BRIEF, audience, narrative angle, clip format, key questions, production dependencies, risk notes.';
+ if(dept==='research')return base+
+ 'ROLE: Research AI. จัดทำ Preliminary Research Brief จากข้อมูลที่ได้รับเท่านั้น แยกข้อเท็จจริงเบื้องต้น/ข้อกล่าวอ้าง/สมมติฐาน/ช่องว่างหลักฐาน ระบุแหล่งปฐมภูมิที่จำเป็นต้องค้นและลิงก์ที่ผู้ใช้ให้มาเท่านั้น ห้ามแต่ง URL ห้ามอ้างว่าค้นเว็บแล้ว เพราะ Worker นี้ไม่มี web-search tool\nSTRATEGY BRIEF:\n'+strategy+'\nDELIVERABLE: RESEARCH BRIEF, timeline only if supported, claim list, evidence required, source checklist, unresolved questions. ปิดท้ายด้วยรายการหลักฐานที่ต้องส่งให้ Fact Check.';
+ if(dept==='factcheck')return base+
+ 'ROLE: Fact Check AI. ตรวจ claim ทีละข้อโดยใช้เฉพาะแหล่งอ้างอิง/ข้อความหลักฐานที่ผู้ใช้ให้และ Research Brief ห้ามสร้าง citation หรือบอกว่าตรวจเว็บแล้ว ถ้าหลักฐานไม่พอหรือไม่มีแหล่งอิสระ ให้ verdict HOLD ห้ามผ่านไปเขียนบทจนกว่าจะพิสูจน์ได้\nRESEARCH BRIEF:\n'+research+'\nREQUIRED OUTPUT: CLAIM MATRIX, evidence for/against, missing evidence, wording safety, and exactly one final line: FINAL VERDICT: GO or FINAL VERDICT: REVISE or FINAL VERDICT: HOLD. GO only when key claims are sufficiently supported.';
+ if(dept==='editorial')return base+
+ 'ROLE: Editorial AI. เขียนบทคลิป FACT UNLOCKED จากข้อมูลที่ผ่าน Fact Check GO เท่านั้น รักษาข้อเท็จจริงและข้อจำกัด ห้ามเพิ่มข้อมูลใหม่\nSTRATEGY:\n'+strategy+'\nRESEARCH:\n'+research+'\nFACT CHECK:\n'+fact+'\nDELIVERABLE: script, hook, narration, scene breakdown, subtitles Thai/English, timing, transitions, fact safety notes. Target vertical 9:16, short-form, each visual beat designed for 10-second generation units.';
+ if(dept==='creative')return base+
+ 'ROLE: Creative AI. แปลงบทที่ผ่านการอนุมัติเป็น Meta AI prompts พร้อมใช้งาน ใช้รูปแบบที่ Production Bridge แยกฉากได้\nSTRATEGY:\n'+strategy+'\nRESEARCH:\n'+research+'\nFACT CHECK:\n'+fact+'\nEDITORIAL SCRIPT:\n'+editorial+'\nREQUIREMENTS: vertical 9:16; scenes of 10 seconds; cinematic documentary; English META_PROMPT; same characters/locations/wardrobe continuity; Thai male voiceover; Thai and English subtitles; audio/SFX; negative prompt; evidence-safe AI reconstruction labels; no FACT UNLOCKED logo/text embedded in footage. Each scene must use:
+===SCENE_START===
+SCENE: 01
+TITLE: ...
+TIMECODE: 00:00-00:10
+META_PROMPT: ...
+VOICEOVER_TEXT: ...
+VOICE_DIRECTION: ...
+AUDIO_DIRECTION: ...
+NEGATIVE_PROMPT: ...
+ASSET_LABEL: ภาพประกอบ / Artist Impression
+CONTINUITY: ...
+===SCENE_END===
+Do not invent sources, events or dialogue.';
+ if(dept==='production')return base+
+ 'ROLE: Production AI. จัดทำ QC REVIEW โดยใช้โน้ตการตรวจจริงที่เจ้าของส่งมาเท่านั้น คุณไม่สามารถเปิดดูไฟล์วิดีโอ Meta AI เองได้ ห้ามอ้างว่าตรวจไฟล์แล้วถ้าไม่ได้แนบ\nCREATIVE PROMPTS:\n'+creative+'\nOWNER VIDEO QC NOTES:\n'+String(job.qcNotes||'[เจ้าของยังไม่ได้กรอกผลตรวจ]')+'\nDELIVERABLE: scene checklist, visual continuity, subtitles/audio checks, export settings, missing fixes. Mark unknown items as NOT VERIFIED. End with FINAL PRODUCTION STATUS: READY FOR OWNER REVIEW or NEEDS REVISION. Do not claim upload/render.';
+ if(dept==='distribution')return base+
+ 'ROLE: Distribution AI. จัดทำชุดเผยแพร่แบบ DRAFT จาก Editorial และ Creative พร้อม Production notes ห้ามอ้างว่าโพสต์หรือตั้งเวลาแล้ว\nEDITORIAL:\n'+editorial+'\nCREATIVE:\n'+creative+'\nPRODUCTION QC:\n'+String(job.outputs.production||'')+'\nDELIVERABLE: TikTok, YouTube Shorts, Facebook Reels, Instagram Reels title/caption/description/hashtags/CTA/cover direction/pinned comment and posting checklist. Clearly label DRAFT — WAITING FOR OWNER FINAL APPROVAL.';
+ return base;
+}
+function workflowRenderPanel(){
+ const job=workflowCurrent();
+ if(!job){
+  return '<section class="workflow-card"><h3>＋ ส่งงานใหม่เข้าระบบ</h3><div class="workflow-intro">กรอกหัวข้อหรือคำสั่งครั้งเดียว ระบบจะส่งงานต่อ Strategy → Research → Fact Check → CEO → Editorial → Creative → Meta AI → Production → Distribution พร้อมอัปเดตจุดสถานะที่ป้ายแผนก</div>'+
+   '<div class="workflow-field"><label>หัวข้อ / งานที่ต้องการให้ผลิต</label><input id="workflow-topic" placeholder="เช่น คลิป FACT UNLOCKED เรื่อง..."></div>'+
+   '<div class="workflow-field"><label>ข้อกำหนดเพิ่มเติม</label><textarea id="workflow-instruction" placeholder="เช่น คลิป 9:16 ความยาว 1–3 นาที ต้องเตรียมโพสต์ล่วงหน้าหนึ่งวัน"></textarea></div>'+
+   '<div class="workflow-field"><label>แหล่งอ้างอิงหรือข้อมูลตั้งต้น (ถ้ามี)</label><textarea id="workflow-sources" placeholder="วาง URL, ข้อความจาก RESEARCH หรือเอกสารหลักฐานที่ต้องการให้ทีมตรวจสอบ"></textarea></div>'+
+   '<div class="workflow-actions"><button class="primary" data-workflow-start>ส่งงานให้ทีมเริ่มดำเนินการ</button></div>'+
+   '<div class="workflow-note">หมายเหตุ: Research AI ใน Worker รุ่นปัจจุบันไม่มีการค้นเว็บ จึงต้องนำลิงก์หรือ Research ที่ค้นจาก ChatGPT มาใส่ก่อน Fact Check จะอนุมัติผ่าน</div></section>';
+ }
+ const order=['strategy','research','fact','ceo','editorial','creative','production','distribution'];
+ const names={strategy:'Strategy',research:'Research',fact:'Fact Check',ceo:'CEO',editorial:'Editorial',creative:'Creative',production:'Production',distribution:'Distribution'};
+ const timeline=order.map(function(id){
+  const item=(job.departmentStates||{})[id]||{state:'waiting'};
+  const state=item.state||'waiting';
+  const cls=state==='completed'?'completed':(state==='running'?'running':(state==='error'||state==='blocked'?'blocked':''));
+  return '<div class="workflow-step '+cls+'"><b>'+names[id]+'</b><small>'+officeStateLabel(state)+'</small></div>';
+ }).join('');
+ let gate='';
+ let actions='';
+ if(job.phase==='awaiting_evidence'||job.phase==='factcheck_hold'){
+  gate='<div class="workflow-gate"><strong>หยุดรอหลักฐานก่อนผ่าน Fact Check</strong><p>นำแหล่งข้อมูลที่ตรวจสอบได้หรือ Research Brief ที่มี URL มาใส่ด้านล่าง แล้วส่งให้ Fact Check ตรวจซ้ำ ระบบจะไม่ปล่อยให้เขียนบทจากข้อกล่าวอ้างที่ยังไม่มีหลักฐาน</p></div>'+
+   '<div class="workflow-field"><label>แหล่งข้อมูลเพิ่มเติม / Research จาก ChatGPT</label><textarea id="workflow-evidence" placeholder="วาง URL และข้อความหลักฐานที่ต้องการให้ Fact Check ตรวจสอบ">'+officeEscape(job.sources||'')+'</textarea></div>';
+  actions='<button class="primary" data-workflow-evidence>ส่งหลักฐานให้ Fact Check ตรวจซ้ำ</button>';
+ }else if(job.phase==='awaiting_ceo'){
+  gate='<div class="workflow-gate"><strong>Fact Check ผ่านแล้ว · รอ CEO อนุมัติ</strong><p>ตรวจ Strategic Brief, Research Brief และ Fact Check ก่อนอนุมัติให้ Editorial เขียนบทและ Creative สร้าง Prompt</p></div>';
+  actions='<button class="primary" data-workflow-approve>อนุมัติและส่งต่อ Editorial → Creative</button>';
+ }else if(job.phase==='awaiting_meta'){
+  gate='<div class="workflow-gate"><strong>Creative ส่ง Prompt เรียบร้อย · ถึงขั้นตอน Meta AI</strong><p>เปิด Production Bridge เพื่อนำ Prompt แยกฉากไปใช้ใน Meta AI ด้วยสิทธิ์ฟรีของบัญชี เมื่อสร้างคลิปครบแล้วให้กลับมากดปุ่มยืนยันด้านล่าง</p></div>';
+  actions='<button data-workflow-bridge>เปิด Bridge พร้อม Prompt ของงานนี้</button><button data-workflow-copy>คัดลอก Prompt ทั้งชุด</button><button data-workflow-open-meta>เปิด Meta AI ↗</button><button class="primary" data-workflow-meta-done>สร้างคลิปใน Meta AI เสร็จแล้ว</button>';
+ }else if(job.phase==='awaiting_production'){
+  gate='<div class="workflow-gate"><strong>รอ Production ตรวจ QC</strong><p>หลังสร้างคลิปใน Meta AI ให้บันทึกสิ่งที่ตรวจพบ เช่น ภาพผิดรูป เสียงไม่ตรง บทพูด/Subtitle ขาด หรือยืนยันว่าตรวจด้วยตนเองแล้วผ่าน</p></div>'+
+   '<div class="workflow-field"><label>ผลตรวจคลิปจาก Meta AI / หมายเหตุ QC</label><textarea id="workflow-qc" placeholder="บันทึกผลตรวจจริงของคลิปแต่ละฉาก หรือรายการที่ต้องแก้ไข">'+officeEscape(job.qcNotes||'')+'</textarea></div>';
+  actions='<button class="primary" data-workflow-production>ส่งงานให้ Production AI ตรวจ QC และส่งต่อ Distribution</button>';
+ }else if(job.phase==='completed'){
+  gate='<div class="workflow-gate"><strong>งานครบทุกแผนกแล้ว</strong><p>Distribution เตรียมชุดโพสต์เป็น Draft แล้ว กรุณาตรวจไฟล์จริงและอนุมัติก่อนเผยแพร่</p></div>';
+  actions='<button class="primary" data-workflow-new>ปิดงานนี้และเริ่มงานใหม่</button>';
+ }else if(job.phase==='interrupted'){
+  gate='<div class="workflow-gate"><strong>งานหยุดกลางทาง</strong><p>แท็บหรือเบราว์เซอร์อาจปิดระหว่างที่ AI กำลังทำงาน ตรวจผลลัพธ์เดิมก่อน แล้วสั่งทำขั้นตอนเดิมซ้ำได้</p></div>';
+  actions='<button class="primary" data-workflow-retry>ทำขั้นตอนเดิมต่อ</button>';
+ }else{
+  gate='<div class="workflow-gate"><strong>ระบบกำลังส่งต่องาน</strong><p>'+officeEscape(workflowPhaseLabel(job.phase))+' · ไม่ต้องเปิดแชตแผนกแยก</p></div>';
+ }
+ let results='';
+ ['strategy','research','fact','editorial','creative','production','distribution'].forEach(function(id){
+  const output=job.outputs&&job.outputs[id];
+  if(output)results+='<details class="workflow-result"><summary>ดูผลงานจาก '+workflowStageName(id)+'</summary><pre>'+officeEscape(output)+'</pre></details>';
+ });
+ return '<section class="workflow-card"><div class="workflow-current"><strong>งานปัจจุบัน: '+officeEscape(job.topic)+'</strong><span class="status-pill '+(job.phase==='completed'?'completed':(job.phase==='factcheck_hold'?'blocked':'running'))+'">'+officeEscape(workflowPhaseLabel(job.phase))+'</span></div>'+
+  '<div class="workflow-timeline">'+timeline+'</div>'+gate+
+  '<div class="workflow-actions">'+actions+'</div>'+results+
+  '<div class="workflow-note">บันทึกในเบราว์เซอร์นี้ · การไล่ส่งงานทำงานขณะหน้าออฟฟิศเปิดอยู่ หากปิดระหว่าง AI ประมวลผล ให้เปิดกลับมาแล้วกดทำขั้นตอนเดิมต่อ · Meta AI ยังคงเป็นขั้นตอนที่ผู้ใช้ดำเนินการเอง</div></section>';
+}
+function workflowRefresh(){
+ workflowSave(workflowCurrent());
+ refreshTeamActivity();
+ const title=document.getElementById('hudtitle');
+ const hud=document.getElementById('hudbg');
+ if(hud&&hud.style.display==='flex'&&title&&title.textContent==='สถานะการทำงาน')refreshStatusDashboard();
+}
+async function workflowCallDepartment(dept,job){
+ job.phase=dept;workflowSave(job);
+ workflowSetDept(job,dept,'running',job.topic,'กำลังรับงานจากขั้นตอนก่อนหน้า');
+ const apiDepartment=dept==='fact'?'factcheck':dept;
+ try{
+  const response=await fetch(API_BASE+'/chat',{method:'POST',mode:'cors',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({department:apiDepartment,message:workflowPrompt(dept,job),history:[]})});
+  const raw=await response.text();let data;
+  try{data=JSON.parse(raw)}catch(e){throw new Error('API ส่งข้อมูลที่อ่านไม่ได้ (HTTP '+response.status+')')}
+  if(!response.ok||!data.ok)throw new Error(data.detail||data.error||data.message||('HTTP '+response.status));
+  job.outputs[dept]=String(data.reply||'ไม่มีผลลัพธ์');
+  workflowSetDept(job,dept,'completed',job.topic,'ส่งมอบผลลัพธ์เรียบร้อย');
+  return job.outputs[dept];
+ }catch(error){
+  job.phase='interrupted';job.failedStage=dept;job.lastError=String(error.message||error);
+  workflowSetDept(job,dept,'error',job.topic,job.lastError.slice(0,180));
+  workflowSave(job);workflowRefresh();
+  return null;
+ }
+}
+async function workflowStart(){
+ if(workflowCurrent()&&workflowCurrent().phase!=='completed')return;
+ const topic=(document.getElementById('workflow-topic')?.value||'').trim();
+ const instruction=(document.getElementById('workflow-instruction')?.value||'').trim();
+ const sources=(document.getElementById('workflow-sources')?.value||'').trim();
+ if(!topic){toast('กรุณาระบุหัวข้อหรืองานที่ต้องการ');return}
+ const job={id:'FU-'+Date.now(),topic:topic,instruction:instruction,sources:sources,phase:'starting',outputs:{},departmentStates:{},qcNotes:'',createdAt:Date.now(),updatedAt:Date.now()};
+ workflowSave(job);workflowInitialStates(job);workflowRefresh();
+ let result=await workflowCallDepartment('strategy',job);if(result===null)return;
+ result=await workflowCallDepartment('research',job);if(result===null)return;
+ if(sources.trim()){
+  await workflowRunFactCheck(job);
+ }else{
+  job.phase='awaiting_evidence';workflowSave(job);
+  workflowSetDept(job,'fact','waiting',job.topic,'รอแหล่งข้อมูลจริงจาก Research ก่อนตรวจสอบ');
+  workflowRefresh();
+ }
+}
+async function workflowRunFactCheck(job){
+ const result=await workflowCallDepartment('fact',job);if(result===null)return;
+ const match=result.match(/(?:FINAL\s+VERDICT|VERDICT|คำตัดสิน|ผลการตรวจสอบ)\s*[:：]\s*(GO|APPROVED|REVISE|HOLD)\b/i);
+ const verdict=match?match[1].toUpperCase():'HOLD';
+ job.factVerdict=verdict;
+ if(verdict==='GO'||verdict==='APPROVED'){
+  job.phase='awaiting_ceo';workflowSave(job);
+  workflowSetDept(job,'ceo','waiting',job.topic,'Fact Check ผ่านแล้ว · รอเจ้าของอนุมัติ');
+ }else{
+  job.phase='factcheck_hold';workflowSave(job);
+  workflowSetDept(job,'fact','blocked',job.topic,'Verdict '+verdict+' · ต้องเพิ่มหลักฐานหรือแก้ข้อกล่าวอ้าง');
+  workflowSetDept(job,'ceo','waiting',job.topic,'รอ Fact Check ผ่านก่อนเสนอ CEO อนุมัติ');
+ }
+ workflowRefresh();
+}
+async function workflowSupplyEvidence(){
+ const job=workflowCurrent();if(!job)return;
+ const value=(document.getElementById('workflow-evidence')?.value||'').trim();
+ if(!value){toast('กรุณาใส่ URL หรือข้อมูลหลักฐานก่อน');return}
+ job.sources=value;workflowSave(job);
+ await workflowRunFactCheck(job);
+}
+async function workflowApprove(){
+ const job=workflowCurrent();if(!job||job.phase!=='awaiting_ceo')return;
+ job.approvedAt=Date.now();workflowSetDept(job,'ceo','completed',job.topic,'เจ้าของอนุมัติให้ดำเนินการต่อ');
+ let result=await workflowCallDepartment('editorial',job);if(result===null)return;
+ result=await workflowCallDepartment('creative',job);if(result===null)return;
+ job.phase='awaiting_meta';workflowSave(job);
+ workflowSetDept(job,'production','external',job.topic,'รอผู้ใช้สร้างวิดีโอด้วย Meta AI');
+ workflowSetDept(job,'distribution','waiting',job.topic,'รอ Production ตรวจ QC');
+ workflowRefresh();
+}
+function workflowCopyCreative(){
+ const job=workflowCurrent();if(!job||!job.outputs.creative)return;
+ const value=job.outputs.creative;
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(value).then(()=>toast('คัดลอก Prompt ทั้งชุดแล้ว')).catch(()=>toast('คัดลอกไม่ได้ กรุณาเปิด Bridge แล้วคัดลอกในนั้น'));
+ }else toast('กรุณาเปิด Bridge เพื่อคัดลอก Prompt');
+}
+function workflowOpenBridge(){
+ const job=workflowCurrent();if(!job||!job.outputs.creative)return;
+ bridgeLoad();
+ document.getElementById('bridge-project').value=job.topic;
+ document.getElementById('bridge-source').value=job.outputs.creative;
+ bridgeScenes=bridgeParseText(job.outputs.creative);
+ bridgeRender();bridgeUpdateCharCount();bridgeSave();
+ closeHud();document.getElementById('bridgebg').style.display='flex';
+ bridgeStatus('รับ Prompt จาก Workflow '+job.id+' แล้ว · '+bridgeScenes.length+' ฉาก');
+}
+function workflowMetaDone(){
+ const job=workflowCurrent();if(!job||job.phase!=='awaiting_meta')return;
+ job.metaCompletedAt=Date.now();job.phase='awaiting_production';workflowSave(job);
+ workflowSetDept(job,'production','waiting',job.topic,'รอผลตรวจคลิปจริงจากผู้ใช้');
+ workflowRefresh();
+}
+async function workflowRunProduction(){
+ const job=workflowCurrent();if(!job||job.phase!=='awaiting_production')return;
+ const notes=(document.getElementById('workflow-qc')?.value||'').trim();
+ if(!notes){toast('กรุณาบันทึกผล QC จากคลิปจริงก่อนส่งให้ Production');return}
+ job.qcNotes=notes;workflowSave(job);
+ let result=await workflowCallDepartment('production',job);if(result===null)return;
+ result=await workflowCallDepartment('distribution',job);if(result===null)return;
+ job.phase='completed';job.completedAt=Date.now();workflowSave(job);
+ workflowRefresh();
+}
+async function workflowRetry(){
+ const job=workflowCurrent();if(!job||job.phase!=='interrupted')return;
+ const dept=job.failedStage;if(!dept)return;
+ if(dept==='strategy')await workflowStart();
+ else if(dept==='research')await workflowCallDepartment('research',job);
+ else if(dept==='fact')await workflowRunFactCheck(job);
+ else if(dept==='editorial'||dept==='creative'){
+  if(dept==='editorial'){let out=await workflowCallDepartment('editorial',job);if(out!==null){out=await workflowCallDepartment('creative',job);if(out!==null){job.phase='awaiting_meta';workflowSave(job);workflowSetDept(job,'production','external',job.topic,'รอสร้างวิดีโอใน Meta AI');workflowRefresh()}}}
+  else{const out=await workflowCallDepartment('creative',job);if(out!==null){job.phase='awaiting_meta';workflowSave(job);workflowSetDept(job,'production','external',job.topic,'รอสร้างวิดีโอใน Meta AI');workflowRefresh()}}
+ }else if(dept==='production')await workflowRunProduction();
+ else if(dept==='distribution'){const out=await workflowCallDepartment('distribution',job);if(out!==null){job.phase='completed';workflowSave(job);workflowRefresh()}}
+}
+function workflowNew(){
+ const data=workflowRead();
+ if(data.current&&data.current.phase!=='completed')return;
+ data.history=Array.isArray(data.history)?data.history:[];
+ if(data.current)data.history.unshift({id:data.current.id,topic:data.current.topic,completedAt:data.current.completedAt||Date.now()});
+ data.history=data.history.slice(0,10);data.current=null;
+ localStorage.setItem(WORKFLOW_KEY,JSON.stringify(data));
+ WORKFLOW_DEPARTMENTS.forEach(function(d){setDepartmentActivity(d.id,{state:'idle',task:'',detail:'พร้อมรับงานใหม่',finishedAt:null})});
+ refreshStatusDashboard();
+}
+function workflowBindActions(container){
+ const bind=function(selector,fn){const el=container.querySelector(selector);if(el)el.onclick=fn};
+ bind('[data-workflow-start]',workflowStart);
+ bind('[data-workflow-evidence]',workflowSupplyEvidence);
+ bind('[data-workflow-approve]',workflowApprove);
+ bind('[data-workflow-copy]',workflowCopyCreative);
+ bind('[data-workflow-bridge]',workflowOpenBridge);
+ bind('[data-workflow-meta-done]',workflowMetaDone);
+ bind('[data-workflow-production]',workflowRunProduction);
+ bind('[data-workflow-retry]',workflowRetry);
+ bind('[data-workflow-new]',workflowNew);
+ bind('[data-workflow-open-meta]',function(){window.open('https://www.meta.ai/','_blank','noopener')});
 }
 function renderStatusDashboard(){
   const data=officeReadActivity();
@@ -1715,6 +2042,7 @@ function renderStatusDashboard(){
   }).join('');
   return '<div id="status-dashboard-content">'+
     '<div class="status-headline"><strong>ภาพรวมการทำงานของทีม AI</strong><div class="status-actions"><button data-status-refresh>↻ รีเฟรช</button><button class="primary" data-open-bridge>เปิด Production Bridge</button></div></div>'+
+    renderWorkflowPanel()+
     '<div class="status-local-note">สถานะนี้บันทึกจากกิจกรรมจริงที่เกิดผ่านหน้าออฟฟิศในเบราว์เซอร์นี้ เช่น การส่งคำสั่งให้ AI และการอัปเดตฉากใน Production Bridge · ยังไม่ใช่ฐานข้อมูลกลาง และยังไม่ดึงสถานะ Scheduled Tasks ของ ChatGPT หรือการทำงานใน Meta AI/แพลตฟอร์มที่เปิดแยกกัน</div>'+
     '<div class="status-summary"><div class="status-kpi"><small>กำลังประมวลผล</small><b>'+running+'</b></div><div class="status-kpi"><small>ตอบกลับล่าสุดแล้ว</small><b>'+completed+'</b></div><div class="status-kpi"><small>ต้องตรวจสอบ</small><b>'+errors+'</b></div></div>'+
     '<div class="status-section-title">สถานะรายแผนก · 8 ทีม</div><div class="status-dept-grid">'+rows+'</div>'+
@@ -1730,6 +2058,7 @@ function bindStatusDashboardActions(container){
   if(refresh)refresh.onclick=refreshStatusDashboard;
   const bridge=container.querySelector('[data-open-bridge]');
   if(bridge)bridge.onclick=function(){closeHud();document.getElementById('bridgebg').style.display='flex';bridgeLoad();bridgeRender()};
+  workflowBindActions(container);
 }
 function refreshStatusDashboard(){
   const content=document.getElementById('hudcontent');if(!content)return;
@@ -2304,7 +2633,9 @@ setInterval(function(){
   refreshTeamActivity();
   const hud=document.getElementById('hudbg');
   const title=document.getElementById('hudtitle');
-  if(hud&&hud.style.display==='flex'&&title&&title.textContent==='สถานะการทำงาน')refreshStatusDashboard();
+  const focused=document.activeElement;
+  const editingWorkflow=focused&&focused.id&&focused.id.indexOf('workflow-')===0;
+  if(hud&&hud.style.display==='flex'&&title&&title.textContent==='สถานะการทำงาน'&&!editingWorkflow)refreshStatusDashboard();
 },5000);
 requestAnimationFrame(animate);
 })();
